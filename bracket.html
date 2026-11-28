@@ -8,349 +8,400 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#f8fafc;font-family:Arial,sans-serif;padding:20px}
-header,main{max-width:1100px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:25px}
-.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:20px;margin-bottom:20px}
-h1,h2,h3{margin-top:0}
+body{margin:0;background:#0b1220;color:#f8fafc;font-family:Arial;padding:18px}
+main,header{max-width:1200px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+input{width:100px;padding:10px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px}
+button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+.secondary{background:#334155;color:white}
 .muted{color:#9fb0c7}
-button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
-button.secondary{background:#334155;color:white}
-button:disabled{opacity:.5}
-input{width:90px;padding:10px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px}
-.game{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:14px;border-bottom:1px solid #334155}
-.team{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0}
-.badge{font-size:12px;color:#38bdf8}
+.game{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #334155}
 .winner{color:#86efac;font-weight:bold}
-#message{padding:12px;border-radius:8px;margin:15px 0;display:none}
+.seed{color:#38bdf8;font-size:12px}
+#message{display:none;padding:12px;border-radius:8px;margin:15px 0}
 .error{background:#451b24;color:#fecaca}
 .success{background:#143b2c;color:#bbf7d0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-@media(max-width:700px){.grid{grid-template-columns:1fr}body{padding:12px}}
+.section{margin-top:30px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}body{padding:10px}}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>🏈 IFFL Playoff Challenge</h1>
-    <div class="muted" id="userLabel">Loading account...</div>
-  </div>
-  <button class="secondary" id="logout">Sign Out</button>
+<div>
+<h1>🏈 IFFL Playoff Challenge</h1>
+<div id="userLabel" class="muted">Loading...</div>
+</div>
+<button class="secondary" id="logout">Sign Out</button>
 </header>
 
 <main>
-  <div id="message"></div>
+<div id="message"></div>
 
-  <section class="panel">
-    <h2>Your Entry</h2>
-    <div id="entryLabel">Loading...</div>
-    <p class="muted">Predict raw fantasy scores. The higher-seeded home team receives a +3-point bonus when determining the winner.</p>
-  </section>
+<div class="panel">
+<h2>Your Entry</h2>
+<div id="entryLabel">Loading...</div>
+<p class="muted">Predictions use raw scores. Higher seeds receive a +3 home bonus in Round 1 and semifinals.</p>
+</div>
 
-  <section class="panel">
-    <h2>Round 1 — Division Playoffs</h2>
-    <p class="muted">Seeds 1 vs 4 and 2 vs 3. Home team receives +3.</p>
-    <div class="grid">
-      <div>
-        <h3>Bethlehem</h3>
-        <div id="Bethlehem"></div>
-      </div>
-      <div>
-        <h3>Tel Aviv</h3>
-        <div id="Tel Aviv"></div>
-      </div>
-    </div>
-    <button id="saveRound1">Save Round 1 Predictions</button>
-  </section>
+<div class="section">
+<h2>Round 1 — Division Playoffs</h2>
+<div class="grid">
+<div class="panel"><h3>Bethlehem</h3><div id="Bethlehem"></div></div>
+<div class="panel"><h3>Tel Aviv</h3><div id="Tel Aviv"></div></div>
+</div>
+<button id="saveRound1">Save Round 1</button>
+</div>
 
-  <section class="panel">
-    <h2>Projected Division Winners</h2>
-    <div id="winners" class="muted">Enter predictions to see projected winners.</div>
-  </section>
+<div class="section panel">
+<h2>Automatic Reseeding</h2>
+<div id="reseedDisplay" class="muted">Complete Round 1 predictions.</div>
+</div>
 
-  <section class="panel">
-    <h2>Playoff Progression</h2>
-    <p class="muted">The automatic reseeding, semifinal predictions, two-week championship, scoring and leaderboard will be connected in the following integrated application build.</p>
-  </section>
+<div class="section panel">
+<h2>Semifinals</h2>
+<div id="semisDisplay" class="muted">Complete Round 1 to populate semifinals.</div>
+<button id="saveSemis">Save Semifinal Predictions</button>
+</div>
+
+<div class="section panel">
+<h2>Championship — Two Weeks</h2>
+<div id="champDisplay" class="muted">Complete semifinal predictions to populate championship.</div>
+<button id="saveChamp">Save Championship Predictions</button>
+</div>
 </main>
 
 <script>
-const sb = window.supabase.createClient(
-  window.SUPABASE_URL,
-  window.SUPABASE_ANON_KEY
-);
+const sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
 
-let user = null;
-let entry = null;
-let teams = [];
-let savedPredictions = [];
-let settings = null;
+let user,entry,teams=[],predictions=[],settings;
 
-const message = document.getElementById("message");
+const msg=document.getElementById("message");
 
-function showMessage(text,type="success"){
-  message.textContent=text;
-  message.className=type;
-  message.style.display="block";
+function message(text,type="success"){
+ msg.textContent=text;
+ msg.className=type;
+ msg.style.display="block";
 }
 
-function teamByDivision(division){
-  return teams
-    .filter(t=>t.division===division)
-    .sort((a,b)=>a.seed-b.seed)
-    .slice(0,4);
+function byDiv(div){
+ return teams.filter(t=>t.division===div)
+ .sort((a,b)=>a.seed-b.seed).slice(0,4);
 }
 
-function gameDefinitions(){
-  const games=[];
-  for(const division of ["Bethlehem","Tel Aviv"]){
-    const d=teamByDivision(division);
-    if(d.length<4) continue;
-
-    games.push({
-      division,
-      key:division+"_1v4",
-      home:d[0],
-      away:d[3]
-    });
-
-    games.push({
-      division,
-      key:division+"_2v3",
-      home:d[1],
-      away:d[2]
-    });
-  }
-  return games;
+function games1(){
+ let games=[];
+ for(let div of ["Bethlehem","Tel Aviv"]){
+  let d=byDiv(div);
+  if(d.length!==4)continue;
+  games.push({div,key:div+"_1v4",home:d[0],away:d[3]});
+  games.push({div,key:div+"_2v3",home:d[1],away:d[2]});
+ }
+ return games;
 }
 
-function scoreInput(game,team){
-  const old=savedPredictions.find(p=>
-    p.phase==="round1" &&
-    p.game_key===game.key &&
-    p.team_id===team.id
-  );
-
-  const value=old?old.predicted_score:"";
-
-  return `<input type="number" min="0" max="500" step="0.1"
-    data-game="${game.key}" data-team="${team.id}"
-    value="${value}" placeholder="Score">`;
+function getPred(phase,key,team,week=1){
+ return predictions.find(p=>p.phase===phase&&p.game_key===key&&
+ p.team_id===team.id&&p.week===week);
 }
 
-function render(){
-  for(const division of ["Bethlehem","Tel Aviv"]){
-    const container=document.getElementById(division);
-    const games=gameDefinitions().filter(g=>g.division===division);
-
-    if(!games.length){
-      container.innerHTML="Teams/seeds are not configured yet.";
-      continue;
-    }
-
-    container.innerHTML=games.map(g=>`
-      <div class="panel">
-        <div class="muted">${g.key.replace("_"," ")}</div>
-        <div class="game">
-          <div><span class="badge">HOME · #${g.home.seed}</span><br>${g.home.name}</div>
-          ${scoreInput(g,g.home)}
-        </div>
-        <div class="game">
-          <div><span class="badge">AWAY · #${g.away.seed}</span><br>${g.away.name}</div>
-          ${scoreInput(g,g.away)}
-        </div>
-      </div>
-    `).join("");
-  }
-
-  calculateWinners();
+function getInput(phase,key,team,week=1){
+ return document.querySelector(
+ `[data-phase="${phase}"][data-game="${key}"][data-team="${team.id}"][data-week="${week}"]`
+ );
 }
 
-function getPredictedScore(game,team){
-  const input=document.querySelector(
-    `input[data-game="${game.key}"][data-team="${team.id}"]`
-  );
-  if(!input || input.value==="") return null;
-  return Number(input.value);
+function value(phase,key,team,week=1){
+ const i=getInput(phase,key,team,week);
+ if(!i||i.value==="")return null;
+ return Number(i.value);
 }
 
-function calculateWinners(){
-  const games=gameDefinitions();
-  const results=[];
+function inputHTML(phase,key,team,week=1){
+ const old=getPred(phase,key,team,week);
+ const val=old?old.predicted_score:"";
+ return `<input type="number" min="0" max="500" step="0.1"
+ data-phase="${phase}" data-game="${key}" data-team="${team.id}"
+ data-week="${week}" value="${val}" placeholder="Score">`;
+}
 
-  for(const game of games){
-    const homeScore=getPredictedScore(game,game.home);
-    const awayScore=getPredictedScore(game,game.away);
+function round1Winners(){
+ const winners=[];
+ for(const g of games1()){
+  const hs=value("round1",g.key,g.home,1);
+  const as=value("round1",g.key,g.away,1);
+  if(hs===null||as===null)continue;
+  const hAdj=hs+3,aAdj=as;
+  if(hAdj>aAdj)winners.push({team:g.home,raw:hs,adjusted:hAdj});
+  else if(aAdj>hAdj)winners.push({team:g.away,raw:as,adjusted:aAdj});
+ }
+ return winners;
+}
 
-    if(homeScore===null||awayScore===null) continue;
+function reseed(){
+ const winners=round1Winners();
+ if(winners.length!==4)return null;
 
-    const homeAdjusted=homeScore+3;
-    const awayAdjusted=awayScore;
+ // Priority: original division seeds 1 and 2.
+ let priority=winners.filter(w=>w.team.seed<=2)
+  .sort((a,b)=>b.raw-a.raw);
 
-    let winner=null;
+ let others=winners.filter(w=>w.team.seed>2)
+  .sort((a,b)=>b.raw-a.raw);
 
-    if(homeAdjusted>awayAdjusted) winner=game.home;
-    else if(awayAdjusted>homeAdjusted) winner=game.away;
+ // Fill priority slots if fewer than two priority winners.
+ while(priority.length<2&&others.length){
+  priority.push(others.shift());
+ }
 
-    results.push({
-      game,
-      homeScore,
-      awayScore,
-      homeAdjusted,
-      awayAdjusted,
-      winner
-    });
+ priority.sort((a,b)=>b.raw-a.raw);
+ others=winners.filter(w=>!priority.includes(w)).sort((a,b)=>b.raw-a.raw);
+
+ const all=[...priority.slice(0,2),...others];
+ if(all.length!==4)return null;
+ return all;
+}
+
+function renderRound1(){
+ for(let div of ["Bethlehem","Tel Aviv"]){
+  const container=document.getElementById(div);
+  const games=games1().filter(g=>g.div===div);
+
+  if(!games.length){
+   container.innerHTML="Four teams with seeds 1–4 required.";
+   continue;
   }
 
-  const output=document.getElementById("winners");
+  container.innerHTML=games.map(g=>`
+  <div class="panel">
+   <div class="muted">${g.key}</div>
+   <div class="game">
+    <div><span class="seed">HOME #${g.home.seed}</span><br>${g.home.name}</div>
+    ${inputHTML("round1",g.key,g.home)}
+   </div>
+   <div class="game">
+    <div><span class="seed">AWAY #${g.away.seed}</span><br>${g.away.name}</div>
+    ${inputHTML("round1",g.key,g.away)}
+   </div>
+  </div>`).join("");
+ }
+}
 
-  if(!results.length){
-    output.textContent="Enter predictions to see projected winners.";
-    return;
+function renderReseed(){
+ const r=reseed();
+ const display=document.getElementById("reseedDisplay");
+
+ if(!r){
+  display.textContent="Enter both scores for all four Round 1 games to calculate reseeding.";
+  renderSemis(null);
+  renderChamp(null);
+  return;
+ }
+
+ display.innerHTML=r.map((w,i)=>`
+ <div class="game">
+  <div><span class="seed">OVERALL #${i+1}</span><br>${w.team.name}</div>
+  <div>Round 1 raw: ${w.raw}</div>
+ </div>`).join("");
+
+ renderSemis(r);
+}
+
+function renderSemis(r){
+ const container=document.getElementById("semisDisplay");
+ if(!r){
+  container.textContent="Complete Round 1 predictions.";
+  renderChamp(null);
+  return;
+ }
+
+ const games=[
+ {key:"semifinal_1",home:r[0].team,away:r[3].team},
+ {key:"semifinal_2",home:r[1].team,away:r[2].team}
+ ];
+
+ container.innerHTML=games.map(g=>`
+ <div class="panel">
+  <h3>${g.key==="semifinal_1"?"Semifinal 1: #1 vs #4":"Semifinal 2: #2 vs #3"}</h3>
+  <div class="game">
+   <div><span class="seed">HOME</span><br>${g.home.name}</div>
+   ${inputHTML("semifinal",g.key,g.home)}
+  </div>
+  <div class="game">
+   <div><span class="seed">AWAY</span><br>${g.away.name}</div>
+   ${inputHTML("semifinal",g.key,g.away)}
+  </div>
+ </div>`).join("");
+
+ renderChamp(semifinalWinners());
+}
+
+function semifinalWinners(){
+ const r=reseed();
+ if(!r)return null;
+
+ const games=[
+ {key:"semifinal_1",home:r[0].team,away:r[3].team},
+ {key:"semifinal_2",home:r[1].team,away:r[2].team}
+ ];
+
+ const winners=[];
+ for(const g of games){
+  const hs=value("semifinal",g.key,g.home,1);
+  const as=value("semifinal",g.key,g.away,1);
+  if(hs===null||as===null)return null;
+  if(hs+3>as)winners.push(g.home);
+  else if(as>hs+3)winners.push(g.away);
+  else return null;
+ }
+ return winners;
+}
+
+function renderChamp(finalists){
+ const c=document.getElementById("champDisplay");
+ if(!finalists){
+  c.textContent="Enter both semifinal games to determine championship finalists.";
+  return;
+ }
+
+ const key="championship";
+ c.innerHTML=finalists.map(t=>`
+ <div class="panel">
+  <h3>${t.name}</h3>
+  <div class="game">
+   <div>Week 1</div>${inputHTML("championship",key,t,1)}
+  </div>
+  <div class="game">
+   <div>Week 2</div>${inputHTML("championship",key,t,2)}
+  </div>
+ </div>`).join("");
+
+ renderChampTotals();
+}
+
+function renderChampTotals(){
+ const finalists=semifinalWinners();
+ if(!finalists)return;
+ const c=document.getElementById("champDisplay");
+ let totals=[];
+ for(const t of finalists){
+  const w1=value("championship","championship",t,1);
+  const w2=value("championship","championship",t,2);
+  if(w1!==null&&w2!==null)totals.push({team:t,total:w1+w2,w1,w2});
+ }
+ if(totals.length){
+  c.innerHTML+=`<div class="panel"><h3>Projected Championship Totals</h3>
+  ${totals.map(t=>`<div>${t.team.name}: Week 1 ${t.w1} + Week 2 ${t.w2} = <b>${t.total}</b></div>`).join("")}</div>`;
+ }
+}
+
+function refreshProgression(){
+ renderReseed();
+}
+
+async function savePhase(phase){
+ if(settings.picks_open===false){
+  message("Predictions are closed.","error");
+  return;
+ }
+
+ let inputs=[...document.querySelectorAll(`[data-phase="${phase}"]`)];
+ if(!inputs.length){
+  message("No predictions available for this stage.","error");
+  return;
+ }
+
+ const btn=phase==="round1"?document.getElementById("saveRound1"):
+ phase==="semifinal"?document.getElementById("saveSemis"):
+ document.getElementById("saveChamp");
+
+ btn.disabled=true;
+
+ try{
+  for(const i of inputs){
+   if(i.value==="")continue;
+   const {error}=await sb.rpc("save_prediction",{
+    p_entry_id:entry.id,
+    p_phase:phase,
+    p_game_key:i.dataset.game,
+    p_team_id:i.dataset.team,
+    p_score:Number(i.value),
+    p_week:Number(i.dataset.week)
+   });
+   if(error)throw error;
   }
 
-  output.innerHTML=results.map(r=>`
-    <div class="panel">
-      <div>${r.game.division} — ${r.game.key}</div>
-      <div>${r.game.home.name}: ${r.homeScore}
-        <span class="muted">(+3 home = ${r.homeAdjusted})</span>
-      </div>
-      <div>${r.game.away.name}: ${r.awayScore}</div>
-      <div class="winner">
-        ${r.winner ? "Projected winner: "+r.winner.name : "Tie"}
-      </div>
-    </div>
-  `).join("");
+  const {data,error}=await sb.from("predictions")
+    .select("*").eq("entry_id",entry.id);
+  if(error)throw error;
+  predictions=data||[];
+
+  refreshProgression();
+  message(phase==="round1"?"Round 1 saved!":
+   phase==="semifinal"?"Semifinal predictions saved!":
+   "Championship predictions saved!");
+
+ }catch(e){
+  message(e.message,"error");
+ }finally{
+  btn.disabled=false;
+ }
 }
 
 async function initialize(){
-  const {data:{session},error:sessionError}=await sb.auth.getSession();
+ const {data:{session},error}=await sb.auth.getSession();
+ if(error)throw error;
+ if(!session){location.href="index.html";return;}
 
-  if(sessionError) throw sessionError;
+ user=session.user;
+ document.getElementById("userLabel").textContent=user.email;
 
-  if(!session){
-    location.href="index.html";
-    return;
-  }
+ const {data:entryData,error:entryError}=await sb.rpc("create_my_entry");
+ if(entryError)throw entryError;
+ entry=entryData;
+ document.getElementById("entryLabel").textContent=entry.entry_name||"My Entry";
 
-  user=session.user;
+ const {data:teamData,error:teamError}=await sb.from("teams")
+  .select("*").order("division").order("seed");
+ if(teamError)throw teamError;
+ teams=teamData||[];
 
-  document.getElementById("userLabel").textContent=user.email;
+ const {data:settingsData,error:settingsError}=await sb.from("league_settings")
+  .select("*").eq("id",1).single();
+ if(settingsError)throw settingsError;
+ settings=settingsData;
 
-  const {data:participant,error:participantError}=await sb
-    .from("participants")
-    .select("display_name")
-    .eq("id",user.id)
-    .maybeSingle();
+ const {data:predData,error:predError}=await sb.from("predictions")
+  .select("*").eq("entry_id",entry.id);
+ if(predError)throw predError;
+ predictions=predData||[];
 
-  if(participantError) throw participantError;
+ renderRound1();
+ refreshProgression();
 
-  const {data:entryData,error:entryError}=await sb.rpc("create_my_entry");
-
-  if(entryError) throw entryError;
-
-  entry=entryData;
-
-  document.getElementById("entryLabel").textContent=
-    entry.entry_name||"My Challenge Entry";
-
-  const {data:teamData,error:teamError}=await sb
-    .from("teams")
-    .select("*")
-    .order("division")
-    .order("seed");
-
-  if(teamError) throw teamError;
-
-  teams=teamData||[];
-
-  const {data:settingsData,error:settingsError}=await sb
-    .from("league_settings")
-    .select("*")
-    .eq("id",1)
-    .single();
-
-  if(settingsError) throw settingsError;
-
-  settings=settingsData;
-
-  const {data:predictionData,error:predictionError}=await sb
-    .from("predictions")
-    .select("*")
-    .eq("entry_id",entry.id);
-
-  if(predictionError) throw predictionError;
-
-  savedPredictions=predictionData||[];
-
-  render();
-
-  if(settings.picks_open===false){
-    document.getElementById("saveRound1").disabled=true;
-    showMessage("Predictions are currently closed.","error");
-  }
+ if(settings.picks_open===false){
+  document.querySelectorAll("button[id^=save]").forEach(b=>b.disabled=true);
+  message("Predictions are closed.","error");
+ }
 }
 
-document.getElementById("saveRound1").addEventListener("click",async()=>{
-  try{
-    if(settings.picks_open===false){
-      showMessage("Predictions are closed.","error");
-      return;
-    }
-
-    const games=gameDefinitions();
-    const button=document.getElementById("saveRound1");
-    button.disabled=true;
-
-    for(const game of games){
-      for(const team of [game.home,game.away]){
-        const score=getPredictedScore(game,team);
-
-        if(score===null) continue;
-
-        const {error}=await sb.rpc("save_prediction",{
-          p_entry_id:entry.id,
-          p_phase:"round1",
-          p_game_key:game.key,
-          p_team_id:team.id,
-          p_score:score,
-          p_week:null
-        });
-
-        if(error) throw error;
-      }
-    }
-
-    const {data,error}=await sb
-      .from("predictions")
-      .select("*")
-      .eq("entry_id",entry.id);
-
-    if(error) throw error;
-
-    savedPredictions=data||[];
-    calculateWinners();
-    showMessage("Round 1 predictions saved successfully!");
-    button.disabled=false;
-
-  }catch(e){
-    showMessage(e.message,"error");
-    document.getElementById("saveRound1").disabled=false;
-  }
+document.addEventListener("input",e=>{
+ if(e.target.matches("[data-phase]")){
+  refreshProgression();
+ }
 });
 
-document.addEventListener("input",event=>{
-  if(event.target.matches("input[data-game]")){
-    calculateWinners();
-  }
-});
+document.getElementById("saveRound1").onclick=()=>savePhase("round1");
+document.getElementById("saveSemis").onclick=()=>savePhase("semifinal");
+document.getElementById("saveChamp").onclick=()=>savePhase("championship");
 
-document.getElementById("logout").addEventListener("click",async()=>{
-  await sb.auth.signOut();
-  location.href="index.html";
-});
+document.getElementById("logout").onclick=async()=>{
+ await sb.auth.signOut();
+ location.href="index.html";
+};
 
-initialize().catch(e=>showMessage(e.message,"error"));
+initialize().catch(e=>message(e.message,"error"));
 </script>
 </body>
 </html>
