@@ -162,7 +162,7 @@ function inputHTML(phase,key,team,week=1){
     ?drafts[k]
     :(old?old.predicted_score:"");
 
-  return `<input type="number" min="0" max="500" step="0.1"
+  return `<input type="text" inputmode="decimal"
     data-phase="${phase}" data-game="${key}" data-team="${team.id}"
     data-week="${week}" value="${val}" placeholder="Score">`;
 }
