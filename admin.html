@@ -2,139 +2,261 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IFFL Admin</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IFFL Admin</title>
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0b1220;color:#f8fafc;font-family:Arial}
+main,header{max-width:1000px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:18px;margin:18px 0}
+input,select{padding:12px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px;width:100%;margin:6px 0}
+button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+.secondary{background:#334155;color:white}
+.danger{background:#ef4444;color:white}
+.muted{color:#9fb0c7}
+#message{display:none;padding:12px;border-radius:8px;margin:15px 0}
+.success{background:#143b2c;color:#bbf7d0}
+.error{background:#451b24;color:#fecaca}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>IFFL Admin</h1>
-      <p>Manage league teams and challenge settings</p>
-      <nav>
-        <a href="index.html">Home</a>
-        <a href="picks.html">Make Picks</a>
-        <a href="bracket.html">Bracket</a>
-        <a href="leaderboard.html">Leaderboard</a>
-        <a href="admin.html">Admin</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="panel">
-        <h2>Division Teams</h2>
-        <p>Edit the names of the eight playoff teams.</p>
-        <div id="teams"></div>
-        <button id="saveTeams">Save Team Names</button>
-      </section>
-
-      <section class="panel">
-        <h2>Settings</h2>
-        <label>
-          Home-field bonus
-          <input id="homeBonus" type="number" min="0" step="0.1">
-        </label>
-        <button id="saveSettings">Save Settings</button>
-      </section>
-
-      <section class="panel">
-        <h2>Data Backup</h2>
-        <p>Export your saved challenge data or restore a backup.</p>
-        <button id="export">Export Backup</button>
-        <textarea id="backup" rows="8" placeholder="Backup data will appear here. You can also paste a backup here to restore it."></textarea>
-        <button id="import">Import Backup</button>
-      </section>
-
-      <section class="panel">
-        <h2>Reset</h2>
-        <p>Resetting clears challenge data saved in this browser.</p>
-        <button id="reset" class="danger">Reset Challenge Data</button>
-      </section>
-    </main>
+<header>
+  <div>
+    <h1>🏈 IFFL Admin Center</h1>
+    <div id="user" class="muted">Loading...</div>
   </div>
+  <button class="secondary" id="logout">Sign Out</button>
+</header>
 
-  <script src="script.js"></script>
-  <script>
-    const teamsDiv = document.getElementById("teams");
+<main>
+  <div id="message"></div>
 
-    function renderTeams() {
-      const teams = IFFL.getTeams();
-      teamsDiv.innerHTML = "";
+  <section class="panel">
+    <h2>Actual Score Entry</h2>
+    <p class="muted">Enter the actual raw score for a team in a specific playoff game.</p>
 
-      ["Bethlehem", "Tel Aviv"].forEach(division => {
-        const div = document.createElement("div");
-        div.className = "panel";
-        div.innerHTML = `<h3>${division}</h3>`;
+    <label>Playoff Phase</label>
+    <select id="phase">
+      <option value="round1">Round 1</option>
+      <option value="semifinal">Semifinal</option>
+      <option value="championship">Championship</option>
+    </select>
 
-        teams[division].forEach((team, index) => {
-          const label = document.createElement("label");
-          label.innerHTML = `Seed ${index + 1}`;
+    <label>Game Key</label>
+    <select id="game">
+      <option value="Bethlehem_1v4">Bethlehem 1 vs 4</option>
+      <option value="Bethlehem_2v3">Bethlehem 2 vs 3</option>
+      <option value="Tel Aviv_1v4">Tel Aviv 1 vs 4</option>
+      <option value="Tel Aviv_2v3">Tel Aviv 2 vs 3</option>
+      <option value="semifinal_1">Semifinal 1</option>
+      <option value="semifinal_2">Semifinal 2</option>
+      <option value="championship">Championship</option>
+    </select>
 
-          const input = document.createElement("input");
-          input.value = team.name;
-          input.dataset.division = division;
-          input.dataset.seed = index + 1;
+    <label>Championship Week (only for Championship)</label>
+    <select id="week">
+      <option value="1">Week 1</option>
+      <option value="2">Week 2</option>
+    </select>
 
-          label.appendChild(input);
-          div.appendChild(label);
-        });
+    <label>Team</label>
+    <select id="team">
+      <option value="">Loading teams...</option>
+    </select>
 
-        teamsDiv.appendChild(div);
-      });
-    }
+    <label>Actual Raw Score</label>
+    <input id="score" type="number" min="0" max="500" step="0.1" placeholder="Enter score">
 
-    renderTeams();
+    <button id="saveScore">Save Actual Score</button>
+  </section>
 
-    document.getElementById("homeBonus").value =
-      IFFL.getSettings().homeBonus ?? 3;
+  <section class="panel">
+    <h2>Entry Controls</h2>
+    <div id="pickStatus" class="muted">Loading status...</div>
+    <button id="openPicks">Open Predictions</button>
+    <button id="closePicks" class="danger">Close Predictions</button>
+  </section>
 
-    document.getElementById("saveTeams").onclick = () => {
-      const teams = IFFL.getTeams();
+  <section class="panel">
+    <h2>Navigation</h2>
+    <button class="secondary" onclick="location.href='bracket.html'">Prediction Entry</button>
+    <button class="secondary" onclick="location.href='bracket.html'">Bracket</button>
+    <button class="secondary" onclick="location.href='leaderboard.html'">Leaderboard</button>
+  </section>
+</main>
 
-      document.querySelectorAll("#teams input").forEach(input => {
-        const division = input.dataset.division;
-        const seed = Number(input.dataset.seed) - 1;
-        teams[division][seed].name = input.value.trim();
-      });
+<script>
+const sb=window.supabase.createClient(
+  window.SUPABASE_URL,
+  window.SUPABASE_ANON_KEY
+);
 
-      IFFL.setTeams(teams);
-      alert("Team names saved!");
-      renderTeams();
-    };
+let teams=[];
+let settings;
 
-    document.getElementById("saveSettings").onclick = () => {
-      const settings = IFFL.getSettings();
-      settings.homeBonus = Number(document.getElementById("homeBonus").value);
-      IFFL.setSettings(settings);
-      alert("Settings saved!");
-    };
+const messageEl=document.getElementById("message");
 
-    document.getElementById("export").onclick = () => {
-      document.getElementById("backup").value = IFFL.exportData();
-    };
+function message(text,type="success"){
+  messageEl.textContent=text;
+  messageEl.className=type;
+  messageEl.style.display="block";
+}
 
-    document.getElementById("import").onclick = () => {
-      const text = document.getElementById("backup").value.trim();
-      if (!text) return alert("Paste backup data first.");
+async function checkAdmin(){
+  const {data,error}=await sb.rpc("is_admin");
 
-      if (!confirm("Replace the current saved data with this backup?")) return;
+  if(error)throw error;
 
-      try {
-        IFFL.importData(text);
-        alert("Backup imported!");
-        location.reload();
-      } catch (e) {
-        alert("Import failed. Check the backup format.");
-      }
-    };
+  if(data!==true){
+    document.body.innerHTML=
+      "<main><h1>Access denied</h1><p>Administrator access is required.</p></main>";
+    throw new Error("Admin access denied.");
+  }
+}
 
-    document.getElementById("reset").onclick = () => {
-      if (!confirm("Are you sure? This will reset saved challenge data.")) return;
-      IFFL.resetAll();
-      alert("Challenge reset.");
-      location.reload();
-    };
-  </script>
+async function loadTeams(){
+  const {data,error}=await sb.from("teams")
+    .select("*")
+    .order("division")
+    .order("seed");
+
+  if(error)throw error;
+
+  teams=data||[];
+
+  const select=document.getElementById("team");
+
+  select.innerHTML=teams.map(t=>
+    `<option value="${t.id}">${t.division} #${t.seed} — ${t.name}</option>`
+  ).join("");
+}
+
+async function loadSettings(){
+  const {data,error}=await sb.from("league_settings")
+    .select("*")
+    .eq("id",1)
+    .single();
+
+  if(error)throw error;
+
+  settings=data;
+
+  updateStatus();
+}
+
+function updateStatus(){
+  document.getElementById("pickStatus").textContent=
+    settings.picks_open
+      ?"Predictions are currently OPEN."
+      :"Predictions are currently CLOSED.";
+}
+
+async function saveActualScore(){
+  const phase=document.getElementById("phase").value;
+  const game=document.getElementById("game").value;
+  const week=Number(document.getElementById("week").value);
+  const teamId=document.getElementById("team").value;
+  const raw=document.getElementById("score").value;
+
+  if(raw===""){
+    message("Enter a score.","error");
+    return;
+  }
+
+  const score=Number(raw);
+
+  if(!Number.isFinite(score)||score<0||score>500){
+    message("Score must be between 0 and 500.","error");
+    return;
+  }
+
+  const btn=document.getElementById("saveScore");
+  btn.disabled=true;
+
+  try{
+    const {error}=await sb.rpc("admin_set_actual_score",{
+      p_phase:phase,
+      p_game_key:game,
+      p_team_id:teamId,
+      p_score:score,
+      p_week:phase==="championship"?week:1
+    });
+
+    if(error)throw error;
+
+    message("Actual score saved.");
+    document.getElementById("score").value="";
+  }catch(e){
+    message(e.message,"error");
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function setPicks(open){
+  const btn=open
+    ?document.getElementById("openPicks")
+    :document.getElementById("closePicks");
+
+  btn.disabled=true;
+
+  try{
+    const {error}=await sb.rpc("admin_set_picks_open",{
+      p_open:open
+    });
+
+    if(error)throw error;
+
+    settings.picks_open=open;
+    updateStatus();
+    message(open?"Predictions opened.":"Predictions closed.");
+  }catch(e){
+    message(e.message,"error");
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function initialize(){
+  const {data:{session},error}=await sb.auth.getSession();
+
+  if(error)throw error;
+
+  if(!session){
+    location.href="index.html";
+    return;
+  }
+
+  document.getElementById("user").textContent=session.user.email;
+
+  await checkAdmin();
+  await loadTeams();
+  await loadSettings();
+}
+
+document.getElementById("saveScore").onclick=saveActualScore;
+document.getElementById("openPicks").onclick=()=>setPicks(true);
+document.getElementById("closePicks").onclick=()=>setPicks(false);
+
+document.getElementById("logout").onclick=async()=>{
+  const {error}=await sb.auth.signOut();
+  if(error){
+    message(error.message,"error");
+    return;
+  }
+  location.href="index.html";
+};
+
+initialize().catch(e=>{
+  if(e.message!=="Admin access denied.")
+    message(e.message,"error");
+});
+</script>
 </body>
 </html>
