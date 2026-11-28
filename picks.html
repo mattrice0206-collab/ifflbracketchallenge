@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IFFL Make Picks</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>IFFL PLAYOFF CHALLENGE</h1>
+  <p>Make your predictions</p>
+</header>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="picks.html" class="active">Make Picks</a>
+  <a href="bracket.html">Bracket</a>
+  <a href="leaderboard.html">Leaderboard</a>
+  <a href="admin.html">Admin</a>
+</nav>
+
+<main>
+
+<section class="panel">
+  <h2>Your Entry</h2>
+  <div class="form-group">
+    <label for="participant">Participant Name</label>
+    <input id="participant" placeholder="Enter your name">
+  </div>
+  <button id="loadEntry">Load / Create Entry</button>
+  <p class="note">
+    Your picks are saved locally in this browser.
+  </p>
+  <div id="status" class="muted small"></div>
+</section>
+
+<div id="pickArea" style="display:none">
+
+  <section class="panel">
+    <h2>Round 1 — Division Playoffs</h2>
+    <p class="muted">
+      Enter your predicted raw scores. The higher seed
+      automatically receives a 3-point bonus.
+    </p>
+    <div id="round1"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Automatic Reseeding</h2>
+    <p class="muted">
+      Division-round winners are automatically reseeded
+      according to IFFL rules.
+    </p>
+    <div id="reseed"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Semifinals</h2>
+    <p class="muted">
+      Matchups automatically populate based on reseeding.
+      Higher overall seeds receive 3 points.
+    </p>
+    <div id="semifinals"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Championship</h2>
+    <p class="muted">
+      Predict both weeks for each finalist.
+      Combined totals determine your predicted champion.
+    </p>
+    <div id="championship"></div>
+  </section>
+
+</div>
+
+</main>
+
+<footer>
+  IFFL Playoff Challenge
+</footer>
+
+<script src="script.js"></script>
+<script>
+let currentParticipant = null;
+
+const $ = id => document.getElementById(id);
+
+$("loadEntry").addEventListener("click", () => {
+  const name = $("participant").value.trim();
+
+  if (!name) {
+    $("status").textContent = "Please enter your name.";
+    return;
+  }
+
+  IFFL.createParticipant(name);
+  currentParticipant = name;
+  $("pickArea").style.display = "block";
+  $("status").textContent = "Entry loaded: " + name;
+  render();
+});
+
+function getPicks() {
+  return IFFL.getParticipant(currentParticipant) || {
+    round1:{}, semifinal:{}, championship:{}
+  };
+}
+
+function savePicks(picks) {
+  IFFL.saveParticipant(currentParticipant, picks);
+}
+
+function getTeamName(team) {
+  return team ? team.name : "TBD";
+}
+
+function scoreInput(value, key, round, matchId, teamSlot) {
+  const val = value === null || value === undefined ? "" : value;
+  return `
+    <input type="number" step="0.1"
+      data-round="${round}"
+      data-match="${matchId}"
+      data-slot="${teamSlot}"
+      value="${val}"
+      placeholder="Score"
+      style="width:90px">
+  `;
+}
+
+function matchCard(match, round, title) {
+  const team1 = match.team1;
+  const team2 = match.team2;
+
+  const score1 = match.raw1;
+  const score2 = match.raw2;
+
+  const seed1 = team1.seed ?? team1.overallSeed;
+  const seed2 = team2.seed ?? team2.overallSeed;
+
+  return `
+    <div class="match" style="margin-bottom:18px">
+      <div class="match-title">${title}</div>
+
+      <div class="team-row">
+        <div class="team-name">
+          <span class="seed">#${seed1}</span>
+          ${getTeamName(team1.team || team1)}
+          ${match.bonus1 ? `<span class="bonus">+${match.bonus1} HFA</span>` : ""}
+        </div>
+        <div class="scorebox">
+          ${scoreInput(score1, null, round, match.id, "score1")}
+        </div>
+      </div>
+
+      <div class="team-row">
+        <div class="team-name">
+          <span class="seed">#${seed2}</span>
+          ${getTeamName(team2.team || team2)}
+          ${match.bonus2 ? `<span class="bonus">+${match.bonus2} HFA</span>` : ""}
+        </div>
+        <div class="scorebox">
+          ${scoreInput(score2, null, round, match.id, "score2")}
+        </div>
+      </div>
+
+      ${match.adjusted1 !== null && match.adjusted1 !== undefined
+        ? `<div class="muted small center">
+            Adjusted: ${match.adjusted1} vs ${match.adjusted2}
+          </div>`
+        : ""}
+
+      ${match.winner
+        ? `<div class="matchresult">Advances: ${getTeamName(match.winner)}</div>`
+        : ""}
+    </div>
+  `;
+}
+
+function renderRound1(bracket) {
+  $("round1").innerHTML = bracket.round1.map(match => `
+    ${matchCard(match, "round1", match.division)}
+  `).join("");
+}
+
+function renderReseed(bracket) {
+  if (!bracket.reseed.complete) {
+    $("reseed").innerHTML = `
+      <p class="muted">
+        Complete all Round 1 score predictions
+        to calculate the reseeding pool.
+      </p>
+    `;
+    return;
+  }
+
+  $("reseed").innerHTML = `
+    <div class="grid">
+      ${bracket.reseed.seeds.map(seed => `
+        <div class="card center">
+          <span class="badge">Overall #${seed.overallSeed}</span>
+          <h3>${seed.team.name}</h3>
+          <p class="muted">
+            ${seed.team.division} | Original #${seed.originalSeed}
+          </p>
+          <p>Round 1 raw score: ${seed.rawRound1}</p>
+          <p class="muted small">
+            ${seed.priority ? "Priority seed" : "Remaining winner"}
+          </p>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderSemifinals(bracket) {
+  if (!bracket.reseed.complete) {
+    $("semifinals").innerHTML = `
+      <p class="muted">Awaiting Round 1 predictions.</p>
+    `;
+    return;
+  }
+
+  $("semifinals").innerHTML = bracket.semifinals.map(match =>
+    matchCard(match, "semifinal", match.id)
+  ).join("");
+}
+
+function renderChampionship(bracket) {
+  if (!bracket.finalists || bracket.finalists.length !== 2) {
+    $("championship").innerHTML = `
+      <p class="muted">
+        Complete both semifinal predictions
+        to determine your finalists.
+      </p>
+    `;
+    return;
+  }
+
+  const picks = getPicks().championship || {};
+  const finalists = bracket.finalists;
+
+  $("championship").innerHTML = `
+    <div class="grid">
+      ${finalists.map(team => {
+        const key = team.team.name + "_" +
+                    team.team.division + "_" +
+                    team.team.seed;
+        const p = picks[key] || {};
+
+        return `
+          <div class="card">
+            <h3>${team.team.name}</h3>
+            <p class="muted">
+              Overall Seed #${team.overallSeed}
+            </p>
+
+            <div class="form-group">
+              <label>Week 1 Score</label>
+              <input type="number" step="0.1"
+                data-round="championship"
+                data-teamkey="${key}"
+                data-slot="week1"
+                value="${p.week1 ?? ""}">
+            </div>
+
+            <div class="form-group">
+              <label>Week 2 Score</label>
+              <input type="number" step="0.1"
+                data-round="championship"
+                data-teamkey="${key}"
+                data-slot="week2"
+                value="${p.week2 ?? ""}">
+            </div>
+
+            <div class="total">
+              Combined:
+              ${p.week1 !== undefined && p.week2 !== undefined
+                && p.week1 !== "" && p.week2 !== ""
+                ? Number(p.week1) + Number(p.week2)
+                : "—"}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    ${bracket.championship && bracket.championship.winner
+      ? `<div class="panel center">
+          <h2 class="success">
+            Predicted IFFL Champion:
+            ${bracket.championship.winner.team.name}
+          </h2>
+        </div>`
+      : ""}
+  `;
+}
+
+function render() {
+  if (!currentParticipant) return;
+
+  const picks = getPicks();
+  const bracket = IFFL.calculateBracket(picks);
+
+  renderRound1(bracket);
+  renderReseed(bracket);
+  renderSemifinals(bracket);
+  renderChampionship(bracket);
+
+  attachInputs();
+}
+
+function attachInputs() {
+  document.querySelectorAll("input[data-round]").forEach(input => {
+    input.onchange = () => {
+      if (!currentParticipant) return;
+
+      const picks = getPicks();
+      const round = input.dataset.round;
+      const slot = input.dataset.slot;
+
+      if (round === "championship") {
+        const key = input.dataset.teamkey;
+        picks.championship[key] = picks.championship[key] || {};
+        picks.championship[key][slot] = input.value;
+      } else {
+        const matchId = input.dataset.match;
+
+        picks[round] = picks[round] || {};
+        picks[round][matchId] = picks[round][matchId] || {};
+        picks[round][matchId][slot] = input.value;
+      }
+
+      savePicks(picks);
+      render();
+    };
+  });
+}
+</script>
+
+</body>
+</html>
