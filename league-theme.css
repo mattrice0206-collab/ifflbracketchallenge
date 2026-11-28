@@ -1,18 +1,18 @@
 
 /* ==============================
-   IFFL GLOBAL LEAGUE THEME
-   White / Gold / Blue
-   Square corners
+   ISRAEL'S FANTASY FOOTBALL LEAGUE
+   NAVY / RED / WHITE
+   SQUARE DESIGN
 ============================== */
 
 :root {
-  --league-gold: #f4c542;
-  --league-blue: #00aaff;
-  --league-dark-blue: #183153;
-  --league-text: #111827;
-  --league-muted: #5b6472;
+  --league-navy: #0B1F3A;
+  --league-red: #B51E2B;
+  --league-white: #FFFFFF;
+  --league-text: #172033;
+  --league-muted: #64748b;
   --league-border: #cbd5e1;
-  --league-light-blue: #edf5ff;
+  --league-light: #f1f5f9;
 }
 
 /* GLOBAL RESET */
@@ -21,35 +21,21 @@
 *::after {
   box-sizing: border-box;
   border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 /* PAGE */
 html,
 body {
-  background: #ffffff !important;
+  background: var(--league-white) !important;
   color: var(--league-text) !important;
   font-family: Arial, Helvetica, sans-serif !important;
-  margin: 0;
-  padding: 0;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-/* LAYOUT */
 body {
   padding: 20px !important;
-}
-
-main,
-section,
-.container,
-.content,
-.panel,
-.card,
-.box,
-.form-container,
-table,
-header,
-footer {
-  border-radius: 0 !important;
 }
 
 /* HEADINGS */
@@ -57,21 +43,21 @@ h1,
 h2,
 h3,
 h4 {
-  color: var(--league-dark-blue) !important;
+  color: var(--league-navy) !important;
   font-family: Arial, Helvetica, sans-serif !important;
 }
 
 h1 {
-  border-bottom: 4px solid var(--league-gold) !important;
+  border-bottom: 4px solid var(--league-red) !important;
   padding-bottom: 10px !important;
 }
 
 h2 {
-  border-bottom: 2px solid var(--league-blue) !important;
+  border-bottom: 2px solid var(--league-navy) !important;
   padding-bottom: 6px !important;
 }
 
-/* CARDS / PANELS */
+/* CARDS AND PANELS */
 .card,
 .panel,
 .box,
@@ -79,10 +65,9 @@ section,
 .form-container,
 [class*="card"],
 [class*="panel"] {
-  background: #ffffff !important;
+  background: var(--league-white) !important;
   color: var(--league-text) !important;
   border: 1px solid var(--league-border) !important;
-  box-shadow: none !important;
 }
 
 /* BUTTONS */
@@ -90,49 +75,47 @@ button,
 .btn,
 input[type="submit"],
 input[type="button"] {
-  background: var(--league-dark-blue) !important;
-  color: #ffffff !important;
-  border: 2px solid var(--league-dark-blue) !important;
+  background: var(--league-navy) !important;
+  color: var(--league-white) !important;
+  border: 2px solid var(--league-navy) !important;
   padding: 10px 16px !important;
   font-weight: bold !important;
   cursor: pointer !important;
-  box-shadow: none !important;
 }
 
 button:hover,
 .btn:hover,
 input[type="submit"]:hover,
 input[type="button"]:hover {
-  background: var(--league-gold) !important;
-  color: #111827 !important;
-  border-color: var(--league-gold) !important;
+  background: var(--league-red) !important;
+  color: var(--league-white) !important;
+  border-color: var(--league-red) !important;
 }
 
 /* LINKS */
 a {
-  color: #0077cc !important;
+  color: var(--league-red) !important;
   text-decoration: underline !important;
 }
 
 a:hover {
-  color: var(--league-dark-blue) !important;
+  color: var(--league-navy) !important;
 }
 
 /* INPUTS */
 input,
 select,
 textarea {
-  background: #ffffff !important;
+  background: var(--league-white) !important;
   color: var(--league-text) !important;
-  border: 1px solid #94a3b8 !important;
-  box-shadow: none !important;
+  border: 1px solid var(--league-border) !important;
   padding: 9px !important;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--league-blue) !important;
+  outline: 2px solid var(--league-red) !important;
   outline-offset: 1px !important;
 }
 
@@ -140,51 +123,51 @@ textarea:focus {
 table {
   width: 100% !important;
   border-collapse: collapse !important;
-  background: #ffffff !important;
+  background: var(--league-white) !important;
   color: var(--league-text) !important;
 }
 
 th {
-  background: var(--league-dark-blue) !important;
-  color: #ffffff !important;
+  background: var(--league-navy) !important;
+  color: var(--league-white) !important;
   text-align: left !important;
   padding: 12px !important;
 }
 
 td {
-  background: #ffffff !important;
+  background: var(--league-white) !important;
   color: var(--league-text) !important;
   border-bottom: 1px solid var(--league-border) !important;
   padding: 10px !important;
 }
 
 tr:nth-child(even) td {
-  background: var(--league-light-blue) !important;
+  background: var(--league-light) !important;
 }
 
 /* NAVIGATION */
 nav,
 .nav,
 .navbar {
-  background: #ffffff !important;
-  border-bottom: 3px solid var(--league-gold) !important;
+  background: var(--league-white) !important;
+  border-bottom: 3px solid var(--league-red) !important;
   padding: 12px !important;
 }
 
 nav a,
 .nav a,
 .navbar a {
-  color: var(--league-dark-blue) !important;
+  color: var(--league-navy) !important;
   font-weight: bold !important;
 }
 
 /* LABELS */
 label {
-  color: var(--league-dark-blue) !important;
+  color: var(--league-navy) !important;
   font-weight: bold !important;
 }
 
-/* MESSAGES */
+/* SUCCESS AND ERROR */
 .success,
 .success-message {
   background: #e8f8ee !important;
@@ -199,9 +182,8 @@ label {
   border: 1px solid #fca5a5 !important;
 }
 
-/* REMOVE SHADOWS AND ROUNDED DESIGN */
+/* REMOVE ROUNDED CORNERS */
 * {
-  box-shadow: none !important;
   border-radius: 0 !important;
 }
 
@@ -214,10 +196,5 @@ label {
   table {
     display: block !important;
     overflow-x: auto !important;
-  }
-
-  button {
-    width: auto !important;
-    max-width: 100% !important;
   }
 }
