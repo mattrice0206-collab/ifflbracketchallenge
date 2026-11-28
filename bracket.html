@@ -541,9 +541,28 @@ document.addEventListener("input",e=>{
     Number(i.dataset.week)
   )]=i.value;
 
-  refreshProgression();
-});
+  const active={
+    phase:i.dataset.phase,
+    game:i.dataset.game,
+    team:i.dataset.team,
+    week:i.dataset.week
+  };
 
+  refreshProgression();
+
+  const selector=
+    `[data-phase="${active.phase}"]`+
+    `[data-game="${active.game}"]`+
+    `[data-team="${active.team}"]`+
+    `[data-week="${active.week}"]`;
+
+  const restored=document.querySelector(selector);
+
+  if(restored){
+    restored.focus();
+  }
+});
+  
 /* BUTTONS */
 
 document.getElementById("saveRound1").onclick=
