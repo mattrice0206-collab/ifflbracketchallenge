@@ -1,0 +1,223 @@
+
+/* ==============================
+   IFFL GLOBAL LEAGUE THEME
+   White / Gold / Blue
+   Square corners
+============================== */
+
+:root {
+  --league-gold: #f4c542;
+  --league-blue: #00aaff;
+  --league-dark-blue: #183153;
+  --league-text: #111827;
+  --league-muted: #5b6472;
+  --league-border: #cbd5e1;
+  --league-light-blue: #edf5ff;
+}
+
+/* GLOBAL RESET */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+/* PAGE */
+html,
+body {
+  background: #ffffff !important;
+  color: var(--league-text) !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  margin: 0;
+  padding: 0;
+}
+
+/* LAYOUT */
+body {
+  padding: 20px !important;
+}
+
+main,
+section,
+.container,
+.content,
+.panel,
+.card,
+.box,
+.form-container,
+table,
+header,
+footer {
+  border-radius: 0 !important;
+}
+
+/* HEADINGS */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--league-dark-blue) !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+h1 {
+  border-bottom: 4px solid var(--league-gold) !important;
+  padding-bottom: 10px !important;
+}
+
+h2 {
+  border-bottom: 2px solid var(--league-blue) !important;
+  padding-bottom: 6px !important;
+}
+
+/* CARDS / PANELS */
+.card,
+.panel,
+.box,
+section,
+.form-container,
+[class*="card"],
+[class*="panel"] {
+  background: #ffffff !important;
+  color: var(--league-text) !important;
+  border: 1px solid var(--league-border) !important;
+  box-shadow: none !important;
+}
+
+/* BUTTONS */
+button,
+.btn,
+input[type="submit"],
+input[type="button"] {
+  background: var(--league-dark-blue) !important;
+  color: #ffffff !important;
+  border: 2px solid var(--league-dark-blue) !important;
+  padding: 10px 16px !important;
+  font-weight: bold !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+
+button:hover,
+.btn:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover {
+  background: var(--league-gold) !important;
+  color: #111827 !important;
+  border-color: var(--league-gold) !important;
+}
+
+/* LINKS */
+a {
+  color: #0077cc !important;
+  text-decoration: underline !important;
+}
+
+a:hover {
+  color: var(--league-dark-blue) !important;
+}
+
+/* INPUTS */
+input,
+select,
+textarea {
+  background: #ffffff !important;
+  color: var(--league-text) !important;
+  border: 1px solid #94a3b8 !important;
+  box-shadow: none !important;
+  padding: 9px !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--league-blue) !important;
+  outline-offset: 1px !important;
+}
+
+/* TABLES */
+table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background: #ffffff !important;
+  color: var(--league-text) !important;
+}
+
+th {
+  background: var(--league-dark-blue) !important;
+  color: #ffffff !important;
+  text-align: left !important;
+  padding: 12px !important;
+}
+
+td {
+  background: #ffffff !important;
+  color: var(--league-text) !important;
+  border-bottom: 1px solid var(--league-border) !important;
+  padding: 10px !important;
+}
+
+tr:nth-child(even) td {
+  background: var(--league-light-blue) !important;
+}
+
+/* NAVIGATION */
+nav,
+.nav,
+.navbar {
+  background: #ffffff !important;
+  border-bottom: 3px solid var(--league-gold) !important;
+  padding: 12px !important;
+}
+
+nav a,
+.nav a,
+.navbar a {
+  color: var(--league-dark-blue) !important;
+  font-weight: bold !important;
+}
+
+/* LABELS */
+label {
+  color: var(--league-dark-blue) !important;
+  font-weight: bold !important;
+}
+
+/* MESSAGES */
+.success,
+.success-message {
+  background: #e8f8ee !important;
+  color: #166534 !important;
+  border: 1px solid #86efac !important;
+}
+
+.error,
+.error-message {
+  background: #fff0f0 !important;
+  color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+/* REMOVE SHADOWS AND ROUNDED DESIGN */
+* {
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* MOBILE */
+@media (max-width: 700px) {
+  body {
+    padding: 10px !important;
+  }
+
+  table {
+    display: block !important;
+    overflow-x: auto !important;
+  }
+
+  button {
+    width: auto !important;
+    max-width: 100% !important;
+  }
+}
