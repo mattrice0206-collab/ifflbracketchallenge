@@ -1,171 +1,329 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IFFL Playoff Challenge</title>
-  <link rel="stylesheet" href="style.css">
+
+  <script src="supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #0b1220;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      background: #162235;
+      border: 1px solid #293850;
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 44px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: 27px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #9fb0c7;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border-radius: 9px;
+      border: 1px solid #394b65;
+      background: #0e192b;
+      color: white;
+      font-size: 16px;
+    }
+
+    input:focus {
+      outline: 2px solid #38bdf8;
+      border-color: transparent;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      margin-top: 18px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .primary {
+      background: #38bdf8;
+      color: #082032;
+    }
+
+    .secondary {
+      background: transparent;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .error {
+      background: #451b24;
+      color: #fecaca;
+    }
+
+    .success {
+      background: #143b2c;
+      color: #bbf7d0;
+    }
+
+    .mode {
+      color: #38bdf8;
+      cursor: pointer;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 25px;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
-  <h1>IFFL PLAYOFF CHALLENGE</h1>
-  <p>One league. One bracket. One champion.</p>
-</header>
+<div class="container">
+  <div class="logo">🏈</div>
 
-<nav>
-  <a href="index.html" class="active">Home</a>
-  <a href="picks.html">Make Picks</a>
-  <a href="bracket.html">Bracket</a>
-  <a href="leaderboard.html">Leaderboard</a>
-  <a href="admin.html">Admin</a>
-</nav>
+  <h1>IFFL Playoff Challenge</h1>
+  <div class="subtitle">The road to the IFFL Championship</div>
 
-<main>
+  <form id="authForm">
 
-  <section class="panel center">
-    <h2>Welcome to the IFFL Playoff Challenge</h2>
+    <label for="email">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="email"
+      required
+      placeholder="you@example.com"
+    >
 
-    <p>
-      Predict the playoff scores, watch the bracket unfold,
-      survive the reseeding chaos, and pick the IFFL Champion.
-    </p>
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      required
+      minlength="6"
+      placeholder="At least 6 characters"
+    >
 
-    <p class="muted">
-      Eight teams. Two divisions. Four semifinalists.
-      One champion.
-    </p>
+    <button id="submitButton" class="primary" type="submit">
+      Sign In
+    </button>
 
-    <a href="picks.html" class="button">
-      Make Your Predictions
-    </a>
-  </section>
+  </form>
 
-  <section class="grid">
+  <button id="forgotButton" class="secondary" type="button">
+    Forgot Password?
+  </button>
 
-    <div class="card center">
-      <h2>🏈</h2>
-      <h3>Make Your Picks</h3>
-      <p class="muted">
-        Enter projected scores for every matchup.
-        Winners and advancement are calculated automatically.
-      </p>
-      <a href="picks.html" class="button">Make Picks</a>
-    </div>
+  <div class="mode" id="toggleMode">
+    Need an account? Register
+  </div>
 
-    <div class="card center">
-      <h2>🌳</h2>
-      <h3>Playoff Bracket</h3>
-      <p class="muted">
-        See the division matchups, automatic reseeding,
-        semifinals, and championship path.
-      </p>
-      <a href="bracket.html" class="button">View Bracket</a>
-    </div>
+  <div id="message"></div>
 
-    <div class="card center">
-      <h2>🏆</h2>
-      <h3>Leaderboard</h3>
-      <p class="muted">
-        See who is leading the challenge
-        and how everyone stacks up.
-      </p>
-      <a href="leaderboard.html" class="button">Leaderboard</a>
-    </div>
+  <div class="footer">
+    IFFL Fantasy Football Playoff Challenge
+  </div>
+</div>
 
-    <div class="card center">
-      <h2>⚙️</h2>
-      <h3>League Administration</h3>
-      <p class="muted">
-        Manage league teams, actual results,
-        and challenge settings.
-      </p>
-      <a href="admin.html" class="button secondary">Admin</a>
-    </div>
+<script>
+  const supabaseClient = window.supabase.createClient(
+    window.SUPABASE_URL,
+    window.SUPABASE_ANON_KEY
+  );
 
-  </section>
+  const form = document.getElementById("authForm");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const submitButton = document.getElementById("submitButton");
+  const toggleMode = document.getElementById("toggleMode");
+  const forgotButton = document.getElementById("forgotButton");
+  const message = document.getElementById("message");
 
-  <section class="panel">
-    <h2>How the Playoffs Work</h2>
+  let registering = false;
 
-    <div class="grid">
+  function showMessage(text, type) {
+    message.textContent = text;
+    message.className = type;
+    message.style.display = "block";
+  }
 
-      <div>
-        <h3>1. Division Round</h3>
-        <p>
-          Bethlehem and Tel Aviv each send four teams
-          into the first round.
-        </p>
-        <p class="muted">
-          #1 plays #4. #2 plays #3.
-          Higher seeds receive a 3-point home-field bonus.
-        </p>
-      </div>
+  function hideMessage() {
+    message.style.display = "none";
+  }
 
-      <div>
-        <h3>2. Reseeding</h3>
-        <p>
-          The four division-round winners are combined
-          into one pool.
-        </p>
-        <p class="muted">
-          Division #1 and #2 seeds receive priority
-          for overall seeds #1 and #2.
-          Raw Round 1 scores determine ranking.
-        </p>
-      </div>
+  toggleMode.addEventListener("click", () => {
+    registering = !registering;
+    hideMessage();
 
-      <div>
-        <h3>3. Semifinals</h3>
-        <p>
-          The reseeded teams play #1 vs #4
-          and #2 vs #3.
-        </p>
-        <p class="muted">
-          The higher overall seed receives
-          a 3-point home-field bonus.
-        </p>
-      </div>
+    submitButton.textContent = registering
+      ? "Create Account"
+      : "Sign In";
 
-      <div>
-        <h3>4. Championship</h3>
-        <p>
-          The two semifinal winners face off
-          over two consecutive weeks.
-        </p>
-        <p class="muted">
-          Combined adjusted scores across both weeks
-          determine the IFFL Champion.
-        </p>
-      </div>
+    toggleMode.textContent = registering
+      ? "Already have an account? Sign In"
+      : "Need an account? Register";
 
-    </div>
-  </section>
+    forgotButton.style.display = registering
+      ? "none"
+      : "block";
 
-  <section class="panel">
-    <h2>Challenge Rules</h2>
+    passwordInput.autocomplete = registering
+      ? "new-password"
+      : "current-password";
+  });
 
-    <ul>
-      <li>Predict scores rather than manually choosing winners.</li>
-      <li>Home-field bonuses are automatically applied.</li>
-      <li>Round 1 winners are automatically reseeded.</li>
-      <li>Semifinal matchups are automatically generated.</li>
-      <li>Semifinal winners automatically advance.</li>
-      <li>The championship is decided by two weeks of combined scores.</li>
-    </ul>
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    hideMessage();
 
-    <p class="note">
-      Challenge scoring categories and point allocations
-      will be displayed once the scoring system is finalized.
-    </p>
-  </section>
+    submitButton.disabled = true;
 
-</main>
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-<footer>
-  IFFL Playoff Challenge | Built for the league
-</footer>
+    try {
+      if (registering) {
+
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          showMessage(
+            "Account created successfully! You are signed in.",
+            "success"
+          );
+        } else {
+          showMessage(
+            "Account created! Check your email for a confirmation link before signing in.",
+            "success"
+          );
+        }
+
+      } else {
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) throw error;
+
+        showMessage("Signed in successfully!", "success");
+
+        setTimeout(() => {
+          window.location.href = "bracket.html";
+        }, 800);
+      }
+
+    } catch (error) {
+      showMessage(error.message, "error");
+    }
+
+    submitButton.disabled = false;
+  });
+
+  forgotButton.addEventListener("click", async () => {
+    hideMessage();
+
+    const email = emailInput.value.trim();
+
+    if (!email) {
+      showMessage(
+        "Enter your email address first.",
+        "error"
+      );
+      return;
+    }
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(
+      email,
+      {
+        redirectTo: window.location.origin +
+          window.location.pathname
+      }
+    );
+
+    if (error) {
+      showMessage(error.message, "error");
+    } else {
+      showMessage(
+        "Password reset email sent. Check your inbox.",
+        "success"
+      );
+    }
+  });
+
+  // Check whether an existing session is active.
+  supabaseClient.auth.getSession().then(({ data }) => {
+    if (data.session) {
+      window.location.href = "bracket.html";
+    }
+  });
+</script>
 
 </body>
 </html>
