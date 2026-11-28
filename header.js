@@ -1,4 +1,15 @@
 
+/* Load the global IFFL theme on every page */
+(function () {
+  if (!document.querySelector('link[data-iff-theme]')) {
+    const theme = document.createElement('link');
+    theme.rel = 'stylesheet';
+    theme.href = './league-theme.css';
+    theme.setAttribute('data-iff-theme', 'true');
+    document.head.appendChild(theme);
+  }
+})();
+
 /* IFFL SHARED HEADER */
 
 (function(){
