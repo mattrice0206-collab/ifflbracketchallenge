@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#0b1220;color:#f8fafc;padding:20px}
@@ -15,16 +16,19 @@ body{font-family:Arial,sans-serif;background:#0b1220;color:#f8fafc;padding:20px}
 .panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:18px;margin:16px 0}
 table{width:100%;border-collapse:collapse;margin-top:20px}
 th,td{padding:12px;border-bottom:1px solid #334155;text-align:left}
-th{background:#26354b}
+th{background:#26354b;color:#fbbf24}
 .muted{color:#9fb0c7}
 .rank{font-weight:bold;color:#38bdf8}
 .total{font-weight:bold;color:#86efac}
 a{color:#38bdf8}
 </style>
 </head>
+
 <body>
 <div class="wrap">
+
 <h1>🏆 IFFL Challenge Leaderboard</h1>
+
 <div class="panel">
 <div id="status">Calculating standings...</div>
 </div>
@@ -62,6 +66,7 @@ a{color:#38bdf8}
 <a href="bracket.html">Predictions</a> |
 <a href="admin.html">Admin</a>
 </p>
+
 </div>
 
 <script>
@@ -80,41 +85,121 @@ function escapeHtml(v){
   }[c]));
 }
 
+/* -----------------------------------------
+   GAME KEY NORMALIZATION
+------------------------------------------ */
+
+function normalizeKey(k){
+  return String(k||"")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g,"");
+}
+
+function round1Key(div,match){
+  const d=String(div||"").toLowerCase();
+
+  if(d.includes("bethlehem")||d==="b"){
+    return match==="1v4"?"B1vB4":"B2vB3";
+  }
+
+  return match==="1v4"?"T1vT4":"T2vT3";
+}
+
+function keyMatches(phase,key,rowKey){
+
+  const k=normalizeKey(key);
+  const r=normalizeKey(rowKey);
+
+  if(k===r)return true;
+
+  if(phase==="round1"){
+
+    const aliases={
+      b1vb4:["b1vb4","bethlehem1v4","bethlehem_1v4"],
+      b2vb3:["b2vb3","bethlehem2v3","bethlehem_2v3"],
+      t1vt4:["t1vt4","telaviv1v4","telaviv_1v4"],
+      t2vt3:["t2vt3","telaviv2v3","telaviv_2v3"]
+    };
+
+    for(const list of Object.values(aliases)){
+      if(list.includes(k)&&list.includes(r))return true;
+    }
+  }
+
+  if(phase==="semifinal"){
+    const aliases={
+      sf1:["sf1","semifinal1","semifinal_1"],
+      sf2:["sf2","semifinal2","semifinal_2"]
+    };
+
+    for(const list of Object.values(aliases)){
+      if(list.includes(k)&&list.includes(r))return true;
+    }
+  }
+
+  return false;
+}
+
 function getScore(rows,phase,key,team,week=1){
+
   const r=rows.find(x =>
     x.phase===phase &&
-    x.game_key===key &&
+    keyMatches(phase,key,x.game_key) &&
     x.team_id===team.id &&
     Number(x.week||1)===week
   );
+
   return r ? Number(r.score) : null;
 }
 
 function getPrediction(rows,phase,key,team,week=1){
+
   const r=rows.find(x =>
     x.phase===phase &&
-    x.game_key===key &&
+    keyMatches(phase,key,x.game_key) &&
     x.team_id===team.id &&
     Number(x.week||1)===week
   );
+
   return r ? Number(r.predicted_score) : null;
 }
 
+/* -----------------------------------------
+   ROUND 1
+------------------------------------------ */
+
 function round1Games(teams){
+
   const games=[];
+
   for(const div of ["Bethlehem","Tel Aviv"]){
-    const d=teams.filter(t=>t.division===div)
-      .sort((a,b)=>Number(a.seed)-Number(b.seed));
+
+    const d=teams.filter(t=>
+      String(t.division||"").toLowerCase()===div.toLowerCase()
+    ).sort((a,b)=>Number(a.seed)-Number(b.seed));
 
     if(d.length<4)continue;
 
-    games.push({div,key:div+"_1v4",home:d[0],away:d[3]});
-    games.push({div,key:div+"_2v3",home:d[1],away:d[2]});
+    games.push({
+      div,
+      key:round1Key(div,"1v4"),
+      home:d[0],
+      away:d[3]
+    });
+
+    games.push({
+      div,
+      key:round1Key(div,"2v3"),
+      home:d[1],
+      away:d[2]
+    });
   }
+
   return games;
 }
 
 function decide(home,away,homeRaw,awayRaw,bonus=3){
+
   if(homeRaw===null||awayRaw===null)return null;
 
   const h=homeRaw+bonus;
@@ -127,9 +212,11 @@ function decide(home,away,homeRaw,awayRaw,bonus=3){
 }
 
 function calculateRound1Predictions(teams,preds){
+
   const wins=[];
 
   for(const g of round1Games(teams)){
+
     const h=getPrediction(preds,"round1",g.key,g.home);
     const a=getPrediction(preds,"round1",g.key,g.away);
 
@@ -148,7 +235,36 @@ function calculateRound1Predictions(teams,preds){
   return wins;
 }
 
+function calculateActualRound1(teams,actual){
+
+  const wins=[];
+
+  for(const g of round1Games(teams)){
+
+    const h=getScore(actual,"round1",g.key,g.home);
+    const a=getScore(actual,"round1",g.key,g.away);
+
+    if(h===null||a===null)continue;
+
+    const winner=decide(g.home,g.away,h,a,3);
+
+    if(winner){
+      wins.push({
+        team:winner,
+        raw:winner.id===g.home.id?h:a
+      });
+    }
+  }
+
+  return wins;
+}
+
+/* -----------------------------------------
+   RESEEDING
+------------------------------------------ */
+
 function reseed(winners){
+
   if(winners.length!==4)return null;
 
   let priority=winners
@@ -176,39 +292,23 @@ function reseed(winners){
   return result.length===4?result:null;
 }
 
-function calculateActualRound1(teams,actual){
-  const wins=[];
-
-  for(const g of round1Games(teams)){
-    const h=getScore(actual,"round1",g.key,g.home);
-    const a=getScore(actual,"round1",g.key,g.away);
-
-    if(h===null||a===null)continue;
-
-    const winner=decide(g.home,g.away,h,a,3);
-
-    if(winner){
-      wins.push({
-        team:winner,
-        raw:winner.id===g.home.id?h:a
-      });
-    }
-  }
-
-  return wins;
-}
+/* -----------------------------------------
+   SEMIFINALS
+------------------------------------------ */
 
 function calculateSemis(teams,preds,reseeded){
+
   if(!reseeded)return [];
 
   const games=[
-    {key:"semifinal_1",home:reseeded[0].team,away:reseeded[3].team},
-    {key:"semifinal_2",home:reseeded[1].team,away:reseeded[2].team}
+    {key:"SF1",home:reseeded[0].team,away:reseeded[3].team},
+    {key:"SF2",home:reseeded[1].team,away:reseeded[2].team}
   ];
 
   const winners=[];
 
   for(const g of games){
+
     const h=getPrediction(preds,"semifinal",g.key,g.home);
     const a=getPrediction(preds,"semifinal",g.key,g.away);
 
@@ -228,16 +328,18 @@ function calculateSemis(teams,preds,reseeded){
 }
 
 function calculateActualSemis(teams,actual,reseeded){
+
   if(!reseeded)return [];
 
   const games=[
-    {key:"semifinal_1",home:reseeded[0].team,away:reseeded[3].team},
-    {key:"semifinal_2",home:reseeded[1].team,away:reseeded[2].team}
+    {key:"SF1",home:reseeded[0].team,away:reseeded[3].team},
+    {key:"SF2",home:reseeded[1].team,away:reseeded[2].team}
   ];
 
   const winners=[];
 
   for(const g of games){
+
     const h=getScore(actual,"semifinal",g.key,g.home);
     const a=getScore(actual,"semifinal",g.key,g.away);
 
@@ -256,20 +358,40 @@ function calculateActualSemis(teams,actual,reseeded){
   return winners;
 }
 
+/* -----------------------------------------
+   CHAMPIONSHIP
+------------------------------------------ */
+
+function championshipTotalPred(preds,team){
+
+  const w1=getPrediction(preds,"championship","CHW1",team,1);
+  const w2=getPrediction(preds,"championship","CHW2",team,2);
+
+  if(w1===null||w2===null)return null;
+
+  return w1+w2;
+}
+
+function championshipTotalActual(actual,team){
+
+  const w1=getScore(actual,"championship","CHW1",team,1);
+  const w2=getScore(actual,"championship","CHW2",team,2);
+
+  if(w1===null||w2===null)return null;
+
+  return w1+w2;
+}
+
 function championFromPredictions(preds,finalists){
+
   if(!finalists||finalists.length!==2)return null;
 
-  const totals=finalists.map(t=>{
-    const w1=getPrediction(preds,"championship","championship",t,1);
-    const w2=getPrediction(preds,"championship","championship",t,2);
+  const totals=finalists.map(t=>({
+    team:t,
+    total:championshipTotalPred(preds,t)
+  }));
 
-    if(w1===null||w2===null)return null;
-
-    return {team:t,total:w1+w2};
-  });
-
-  if(totals.some(x=>!x))return null;
-
+  if(totals.some(x=>x.total===null))return null;
   if(totals[0].total===totals[1].total)return null;
 
   return totals[0].total>totals[1].total
@@ -278,19 +400,15 @@ function championFromPredictions(preds,finalists){
 }
 
 function actualChampion(actual,finalists){
+
   if(!finalists||finalists.length!==2)return null;
 
-  const totals=finalists.map(t=>{
-    const w1=getScore(actual,"championship","championship",t,1);
-    const w2=getScore(actual,"championship","championship",t,2);
+  const totals=finalists.map(t=>({
+    team:t,
+    total:championshipTotalActual(actual,t)
+  }));
 
-    if(w1===null||w2===null)return null;
-
-    return {team:t,total:w1+w2};
-  });
-
-  if(totals.some(x=>!x))return null;
-
+  if(totals.some(x=>x.total===null))return null;
   if(totals[0].total===totals[1].total)return null;
 
   return totals[0].total>totals[1].total
@@ -298,7 +416,12 @@ function actualChampion(actual,finalists){
     :totals[1].team;
 }
 
+/* -----------------------------------------
+   POINT CALCULATIONS
+------------------------------------------ */
+
 function exactReseedPoints(pred,actual){
+
   if(!pred||!actual)return 0;
 
   let points=0;
@@ -314,6 +437,7 @@ function exactReseedPoints(pred,actual){
 }
 
 function divisionPickPoints(pred,actual){
+
   if(!pred||!actual)return 0;
 
   let points=0;
@@ -326,13 +450,19 @@ function divisionPickPoints(pred,actual){
   return Math.min(20,points);
 }
 
+/* Only Round 1 raw score predictions count toward the 30 points. */
+
 function scoreAccuracy(predictions,actual){
+
+  const r1pred=predictions.filter(p=>p.phase==="round1");
+
   let points=0;
 
-  for(const p of predictions){
+  for(const p of r1pred){
+
     const a=actual.find(x =>
-      x.phase===p.phase &&
-      x.game_key===p.game_key &&
+      x.phase==="round1" &&
+      keyMatches("round1",p.game_key,x.game_key) &&
       x.team_id===p.team_id &&
       Number(x.week||1)===Number(p.week||1)
     );
@@ -343,7 +473,10 @@ function scoreAccuracy(predictions,actual){
     const guess=Number(p.predicted_score);
 
     if(actualScore>0){
-      points+=Math.max(0,1-Math.abs(guess-actualScore)/actualScore)*3.75;
+      points+=Math.max(
+        0,
+        1-Math.abs(guess-actualScore)/actualScore
+      )*3.75;
     }
   }
 
@@ -351,6 +484,7 @@ function scoreAccuracy(predictions,actual){
 }
 
 function semifinalPickPoints(predWinners,actualWinners){
+
   if(!predWinners||!actualWinners)return 0;
 
   let points=0;
@@ -364,7 +498,12 @@ function semifinalPickPoints(predWinners,actualWinners){
   return Math.min(15,points);
 }
 
+/* -----------------------------------------
+   TOTAL ENTRY SCORE
+------------------------------------------ */
+
 function calculateEntry(teams,preds,actual){
+
   const predR1=calculateRound1Predictions(teams,preds);
   const actualR1=calculateActualRound1(teams,actual);
 
@@ -403,11 +542,17 @@ function calculateEntry(teams,preds,actual){
   };
 }
 
+/* -----------------------------------------
+   LOAD LEADERBOARD
+------------------------------------------ */
+
 async function load(){
+
   const status=document.getElementById("status");
   const board=document.getElementById("board");
 
   try{
+
     const [entriesR,participantsR,predsR,actualR,teamsR]=
       await Promise.all([
         sb.from("entries").select("*"),
@@ -433,8 +578,12 @@ async function load(){
     const rows=[];
 
     for(const entry of entries){
+
       const participant=pmap[entry.participant_id];
-      const entryPreds=preds.filter(p=>p.entry_id===entry.id);
+
+      const entryPreds=preds.filter(
+        p=>p.entry_id===entry.id
+      );
 
       const score=calculateEntry(teams,entryPreds,actual);
 
@@ -450,6 +599,7 @@ async function load(){
     board.innerHTML="";
 
     rows.forEach((r,i)=>{
+
       const p=r.participant||{};
       const name=p.display_name||p.name||p.email||"Participant";
 
@@ -469,15 +619,21 @@ async function load(){
       board.appendChild(tr);
     });
 
-    status.textContent="Standings calculated from saved predictions and recorded actual scores.";
+    status.textContent=
+      "Standings calculated from saved predictions and recorded actual scores.";
+
   }catch(e){
+
     console.error(e);
-    status.textContent="Unable to calculate leaderboard: "+e.message;
+
+    status.textContent=
+      "Unable to calculate leaderboard: "+e.message;
   }
 }
 
 load();
 </script>
+
 <script src="header.js"></script>
 </body>
 </html>
