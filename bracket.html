@@ -1,86 +1,460 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IFFL Playoff Challenge</title>
+
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#f8fafc;font-family:Arial;padding:18px}
-main,header{max-width:1200px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
-.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:18px;margin:16px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-input{width:100px;padding:10px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px}
-button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
-button:disabled{opacity:.5;cursor:not-allowed}
-.secondary{background:#334155;color:white}
+
+body{
+  margin:0;
+  background:#0b1220;
+  color:#f8fafc;
+  font-family:Arial,sans-serif;
+  padding:18px;
+}
+
+main,header{max-width:1250px;margin:auto}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+
+h1{font-size:28px}
+h2{margin-top:0}
+h3{margin-top:0}
+
+.panel{
+  background:#162235;
+  border:1px solid #293850;
+  border-radius:14px;
+  padding:18px;
+  margin:16px 0;
+}
+
 .muted{color:#9fb0c7}
-.game{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #334155}
-.winner{color:#86efac;font-weight:bold}
-.seed{color:#38bdf8;font-size:12px}
-#message{display:none;padding:12px;border-radius:8px;margin:15px 0}
-.error{background:#451b24;color:#fecaca}
-.success{background:#143b2c;color:#bbf7d0}
-.section{margin-top:30px}
-@media(max-width:700px){
-  .grid{grid-template-columns:1fr}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+input{
+  width:100px;
+  padding:12px;
+  background:#0e192b;
+  color:white;
+  border:1px solid #394b65;
+  border-radius:8px;
+  font-size:16px;
+  text-align:center;
+}
+
+input:focus{
+  outline:2px solid #38bdf8;
+  border-color:#38bdf8;
+}
+
+button{
+  background:#38bdf8;
+  color:#082032;
+  border:0;
+  padding:12px 16px;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+  margin:5px 0;
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.secondary{
+  background:#334155;
+  color:white;
+}
+
+.section{margin-top:32px}
+
+.division{
+  background:#101b2d;
+  border:1px solid #334155;
+  border-radius:16px;
+  padding:18px;
+}
+
+.division-title{
+  font-size:22px;
+  font-weight:bold;
+  margin-bottom:18px;
+  padding-bottom:12px;
+  border-bottom:1px solid #334155;
+}
+
+.matchup{
+  background:#0e192b;
+  border:1px solid #334155;
+  border-radius:12px;
+  margin:14px 0;
+  overflow:hidden;
+}
+
+.matchup-title{
+  padding:12px 14px;
+  background:#1d2b40;
+  font-size:13px;
+  color:#9fb0c7;
+  font-weight:bold;
+  letter-spacing:.5px;
+}
+
+.team-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:14px;
+  border-bottom:1px solid #293850;
+  min-height:70px;
+}
+
+.team-row:last-child{border-bottom:0}
+
+.team-info{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+
+.team-name{
+  font-weight:bold;
+  overflow-wrap:anywhere;
+}
+
+.seed-badge{
+  color:#38bdf8;
+  background:#132b43;
+  border:1px solid #285274;
+  border-radius:7px;
+  padding:5px 8px;
+  font-size:12px;
+  font-weight:bold;
+  white-space:nowrap;
+}
+
+.home-badge{
+  color:#86efac;
+  font-size:10px;
+  font-weight:bold;
+  margin-top:4px;
+}
+
+.score-box{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-shrink:0;
+}
+
+.score-label{
+  color:#9fb0c7;
+  font-size:12px;
+}
+
+.round-banner{
+  background:linear-gradient(135deg,#14253b,#1c3450);
+  border:1px solid #334e70;
+  border-radius:14px;
+  padding:20px;
+  margin-bottom:18px;
+}
+
+.round-banner p{
+  color:#9fb0c7;
+  margin-bottom:0;
+}
+
+.reseed-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+
+.seed-card{
+  background:#0e192b;
+  border:1px solid #334155;
+  border-radius:12px;
+  padding:18px 12px;
+  text-align:center;
+}
+
+.seed-number{
+  color:#38bdf8;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:10px;
+}
+
+.seed-team{
+  font-weight:bold;
+  font-size:16px;
+  margin-bottom:8px;
+}
+
+.seed-score{
+  color:#9fb0c7;
+  font-size:13px;
+}
+
+.semifinal-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+.semifinal-card{
+  background:#101b2d;
+  border:1px solid #334155;
+  border-radius:16px;
+  overflow:hidden;
+}
+
+.semifinal-header{
+  background:#1d2b40;
+  padding:16px;
+  font-weight:bold;
+  text-align:center;
+}
+
+.semifinal-card .matchup{
+  margin:12px;
+}
+
+.champ-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+.champ-card{
+  background:#101b2d;
+  border:1px solid #334155;
+  border-radius:16px;
+  padding:18px;
+}
+
+.champ-card h3{
+  text-align:center;
+  padding-bottom:12px;
+  border-bottom:1px solid #334155;
+}
+
+.champ-week{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 10px;
+  background:#0e192b;
+  border:1px solid #334155;
+  border-radius:10px;
+  margin:12px 0;
+}
+
+.champ-total{
+  background:#132b43;
+  border:1px solid #285274;
+  padding:14px;
+  border-radius:10px;
+  text-align:center;
+  font-weight:bold;
+  margin-top:14px;
+}
+
+#message{
+  display:none;
+  padding:12px;
+  border-radius:8px;
+  margin:15px 0;
+}
+
+.error{
+  background:#451b24;
+  color:#fecaca;
+}
+
+.success{
+  background:#143b2c;
+  color:#bbf7d0;
+}
+
+.save-row{
+  margin-top:16px;
+}
+
+@media(max-width:800px){
+  .grid,.semifinal-grid,.champ-grid{
+    grid-template-columns:1fr;
+  }
+
+  .reseed-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
   body{padding:10px}
-  .game{gap:6px}
+
+  .panel{padding:14px}
+
+  h1{font-size:24px}
+}
+
+@media(max-width:450px){
+  input{width:78px;padding:10px}
+
+  .team-row{padding:10px 8px}
+
+  .team-info{gap:6px}
+
+  .team-name{font-size:14px}
+
+  .seed-badge{padding:4px 6px}
 }
 </style>
 </head>
 
 <body>
+
 <header>
-<div>
-<h1>🏈 IFFL Playoff Challenge</h1>
-<div id="userLabel" class="muted">Loading...</div>
-</div>
-<button class="secondary" id="logout">Sign Out</button>
+  <div>
+    <h1>🏈 IFFL Playoff Challenge</h1>
+    <div id="userLabel" class="muted">Loading...</div>
+  </div>
+  <button class="secondary" id="logout">Sign Out</button>
 </header>
 
 <main>
+
 <div id="message"></div>
 
 <div class="panel">
-<h2>Your Entry</h2>
-<div id="entryLabel">Loading...</div>
-<p class="muted">Predictions use raw scores. Higher seeds receive a +3 home bonus in Round 1 and semifinals.</p>
+  <h2>🏆 Your Entry</h2>
+  <div id="entryLabel">Loading...</div>
+  <p class="muted">
+    Predict raw scores. Higher seeds receive a +3 home bonus
+    in Round 1 and semifinals. The adjusted score determines
+    the winner.
+  </p>
 </div>
+
+<!-- ROUND 1 -->
 
 <div class="section">
-<h2>Round 1 — Division Playoffs</h2>
-<div class="grid">
-<div class="panel"><h3>Bethlehem</h3><div id="Bethlehem"></div></div>
-<div class="panel"><h3>Tel Aviv</h3><div id="Tel Aviv"></div></div>
-</div>
-<button id="saveRound1">Save Round 1</button>
+
+  <div class="round-banner">
+    <h2>Round 1 — Division Playoffs</h2>
+    <p>
+      Pick the raw score for each team. The higher seed gets
+      a +3 home-field bonus when determining the winner.
+    </p>
+  </div>
+
+  <div class="grid">
+
+    <div class="division">
+      <div class="division-title">🟦 Bethlehem Division</div>
+      <div id="Bethlehem"></div>
+    </div>
+
+    <div class="division">
+      <div class="division-title">🟥 Tel Aviv Division</div>
+      <div id="Tel Aviv"></div>
+    </div>
+
+  </div>
+
+  <div class="save-row">
+    <button id="saveRound1">Save Round 1 Picks</button>
+  </div>
+
 </div>
 
-<div class="section panel">
-<h2>Automatic Reseeding</h2>
-<div id="reseedDisplay" class="muted">Complete Round 1 predictions.</div>
-</div>
+<!-- RESEED -->
 
 <div class="section panel">
-<h2>Semifinals</h2>
-<div id="semisDisplay" class="muted">Complete Round 1 to populate semifinals.</div>
-<button id="saveSemis">Save Semifinal Predictions</button>
+
+  <div class="round-banner">
+    <h2>🔀 Automatic Reseeding</h2>
+    <p>
+      Your predicted Round 1 winners determine the semifinal seeds.
+    </p>
+  </div>
+
+  <div id="reseedDisplay" class="muted">
+    Complete Round 1 predictions.
+  </div>
+
 </div>
 
+<!-- SEMIFINALS -->
+
 <div class="section panel">
-<h2>Championship — Two Weeks</h2>
-<div id="champDisplay" class="muted">Complete semifinal predictions to populate championship.</div>
-<button id="saveChamp">Save Championship Predictions</button>
+
+  <div class="round-banner">
+    <h2>⚔️ Semifinals</h2>
+    <p>
+      Overall seed #1 plays #4 and #2 plays #3.
+      Higher seeds receive the +3 home bonus.
+    </p>
+  </div>
+
+  <div id="semisDisplay" class="muted">
+    Complete Round 1 to populate semifinals.
+  </div>
+
+  <div class="save-row">
+    <button id="saveSemis">Save Semifinal Picks</button>
+  </div>
+
 </div>
+
+<!-- CHAMPIONSHIP -->
+
+<div class="section panel">
+
+  <div class="round-banner">
+    <h2>🏆 IFFL Championship</h2>
+    <p>
+      Predict both weeks. The combined two-week score
+      determines the champion.
+    </p>
+  </div>
+
+  <div id="champDisplay" class="muted">
+    Complete semifinal predictions to populate championship.
+  </div>
+
+  <div class="save-row">
+    <button id="saveChamp">Save Championship Picks</button>
+  </div>
+
+</div>
+
 </main>
 
 <script>
+
 const sb=window.supabase.createClient(
   window.SUPABASE_URL,
   window.SUPABASE_ANON_KEY
@@ -127,12 +501,6 @@ function getPred(phase,key,team,week=1){
     p.game_key===key&&
     p.team_id===team.id&&
     Number(p.week)===Number(week)
-  );
-}
-
-function getInput(phase,key,team,week=1){
-  return document.querySelector(
-    `[data-phase="${phase}"][data-game="${key}"][data-team="${team.id}"][data-week="${week}"]`
   );
 }
 
@@ -202,10 +570,10 @@ function reseed(){
     .filter(w=>w.team.seed<=2)
     .sort((a,b)=>b.raw-a.raw);
 
-  // First two priority winners get the top two overall seeds.
+  // First two priority winners receive the top two overall seeds.
   const topTwo=priority.slice(0,2);
 
-  // All remaining teams compete for overall #3 and #4.
+  // Remaining winners compete for overall #3 and #4.
   const remaining=winners
     .filter(w=>!topTwo.includes(w))
     .sort((a,b)=>b.raw-a.raw);
@@ -216,6 +584,23 @@ function reseed(){
 }
 
 /* ROUND 1 DISPLAY */
+
+function teamRowHTML(team,phase,key,home,week=1){
+  return `
+    <div class="team-row">
+      <div class="team-info">
+        <span class="seed-badge">#${team.seed}</span>
+        <div>
+          <div class="team-name">${team.name}</div>
+          ${home?'<div class="home-badge">HOME · +3 BONUS</div>':''}
+        </div>
+      </div>
+      <div class="score-box">
+        ${inputHTML(phase,key,team,week)}
+      </div>
+    </div>
+  `;
+}
 
 function renderRound1(){
   for(let div of ["Bethlehem","Tel Aviv"]){
@@ -228,18 +613,13 @@ function renderRound1(){
     }
 
     container.innerHTML=games.map(g=>`
-      <div class="panel">
-        <div class="muted">${g.key}</div>
-
-        <div class="game">
-          <div><span class="seed">HOME #${g.home.seed}</span><br>${g.home.name}</div>
-          ${inputHTML("round1",g.key,g.home)}
+      <div class="matchup">
+        <div class="matchup-title">
+          ${g.home.seed===1?"#1 VS #4":"#2 VS #3"}
         </div>
 
-        <div class="game">
-          <div><span class="seed">AWAY #${g.away.seed}</span><br>${g.away.name}</div>
-          ${inputHTML("round1",g.key,g.away)}
-        </div>
+        ${teamRowHTML(g.home,"round1",g.key,true)}
+        ${teamRowHTML(g.away,"round1",g.key,false)}
       </div>
     `).join("");
   }
@@ -252,17 +632,23 @@ function renderReseed(){
   const display=document.getElementById("reseedDisplay");
 
   if(!r){
-    display.textContent="Enter both scores for all four Round 1 games to calculate reseeding.";
+    display.innerHTML=
+      '<p class="muted">Enter both scores in all four Round 1 matchups to calculate reseeding.</p>';
     renderSemis(null);
     return;
   }
 
-  display.innerHTML=r.map((w,i)=>`
-    <div class="game">
-      <div><span class="seed">OVERALL #${i+1}</span><br>${w.team.name}</div>
-      <div>Round 1 raw: ${w.raw}</div>
+  display.innerHTML=`
+    <div class="reseed-grid">
+      ${r.map((w,i)=>`
+        <div class="seed-card">
+          <div class="seed-number">OVERALL SEED #${i+1}</div>
+          <div class="seed-team">${w.team.name}</div>
+          <div class="seed-score">Round 1 Raw: ${w.raw}</div>
+        </div>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 
   renderSemis(r);
 }
@@ -280,28 +666,32 @@ function renderSemis(r){
   const container=document.getElementById("semisDisplay");
 
   if(!r){
-    container.textContent="Complete Round 1 predictions.";
+    container.innerHTML=
+      '<p class="muted">Complete Round 1 predictions to determine semifinal matchups.</p>';
     renderChamp(null);
     return;
   }
 
   const games=semifinalGames(r);
 
-  container.innerHTML=games.map(g=>`
-    <div class="panel">
-      <h3>${g.key==="semifinal_1"?"Semifinal 1: #1 vs #4":"Semifinal 2: #2 vs #3"}</h3>
+  container.innerHTML=`
+    <div class="semifinal-grid">
+      ${games.map(g=>`
+        <div class="semifinal-card">
 
-      <div class="game">
-        <div><span class="seed">HOME (+3)</span><br>${g.home.name}</div>
-        ${inputHTML("semifinal",g.key,g.home)}
-      </div>
+          <div class="semifinal-header">
+            ${g.key==="semifinal_1"?"SEMIFINAL 1 · #1 VS #4":"SEMIFINAL 2 · #2 VS #3"}
+          </div>
 
-      <div class="game">
-        <div><span class="seed">AWAY</span><br>${g.away.name}</div>
-        ${inputHTML("semifinal",g.key,g.away)}
-      </div>
+          <div class="matchup">
+            ${teamRowHTML(g.home,"semifinal",g.key,true)}
+            ${teamRowHTML(g.away,"semifinal",g.key,false)}
+          </div>
+
+        </div>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 
   renderChamp(semifinalWinners());
 }
@@ -337,29 +727,36 @@ function renderChamp(finalists){
   const c=document.getElementById("champDisplay");
 
   if(!finalists){
-    c.textContent="Enter both semifinal games to determine championship finalists.";
+    c.innerHTML=
+      '<p class="muted">Enter both semifinal matchups to determine championship finalists.</p>';
     return;
   }
 
-  c.innerHTML=finalists.map(t=>`
-    <div class="panel">
-      <h3>${t.name}</h3>
+  c.innerHTML=`
+    <div class="champ-grid">
+      ${finalists.map(t=>`
+        <div class="champ-card">
 
-      <div class="game">
-        <div>Week 1</div>
-        ${inputHTML("championship","championship",t,1)}
-      </div>
+          <h3>🏆 ${t.name}</h3>
 
-      <div class="game">
-        <div>Week 2</div>
-        ${inputHTML("championship","championship",t,2)}
-      </div>
+          <div class="champ-week">
+            <div><strong>Week 1</strong></div>
+            ${inputHTML("championship","championship",t,1)}
+          </div>
 
-      <div class="muted" id="total-${t.id}">
-        Enter both weekly scores to calculate projected total.
-      </div>
+          <div class="champ-week">
+            <div><strong>Week 2</strong></div>
+            ${inputHTML("championship","championship",t,2)}
+          </div>
+
+          <div class="champ-total" id="total-${t.id}">
+            Enter both weekly scores to calculate projected total.
+          </div>
+
+        </div>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 
   renderChampTotals();
 }
@@ -550,6 +947,7 @@ document.addEventListener("input",e=>{
 
   refreshProgression();
 
+  // Restore focus after the bracket progression redraw.
   const selector=
     `[data-phase="${active.phase}"]`+
     `[data-game="${active.game}"]`+
@@ -560,9 +958,13 @@ document.addEventListener("input",e=>{
 
   if(restored){
     restored.focus();
+    restored.setSelectionRange(
+      restored.value.length,
+      restored.value.length
+    );
   }
 });
-  
+
 /* BUTTONS */
 
 document.getElementById("saveRound1").onclick=
@@ -587,7 +989,10 @@ document.getElementById("logout").onclick=async()=>{
 };
 
 initialize().catch(e=>message(e.message||"Initialization failed.","error"));
+
 </script>
+
 <script src="header.js"></script>
+
 </body>
 </html>
