@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IFFL Bracket</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.bracket-flow {
+  display:grid;
+  grid-template-columns:300px 300px 300px 300px;
+  gap:35px;
+  min-width:1300px;
+  align-items:stretch;
+}
+.bracket-column {
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.bracket-column h2 {
+  text-align:center;
+}
+.bracket-game {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px;
+  box-shadow:var(--shadow);
+  position:relative;
+}
+.bracket-game h4 {
+  margin:0 0 12px;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  color:var(--muted);
+}
+.bracket-team {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 6px;
+  border-bottom:1px solid var(--border);
+  min-height:42px;
+}
+.bracket-team:last-child {
+  border-bottom:none;
+}
+.bracket-team-name {
+  flex:1;
+  overflow-wrap:anywhere;
+}
+.bracket-score {
+  font-weight:bold;
+  text-align:right;
+}
+.bracket-team.advance {
+  color:var(--green);
+  font-weight:bold;
+}
+.bracket-team.pending {
+  color:var(--muted);
+}
+.bracket-team .seed {
+  display:inline-block;
+  min-width:25px;
+}
+.bracket-bonus {
+  font-size:10px;
+  color:var(--gold);
+  display:block;
+}
+.bracket-winner {
+  text-align:center;
+  color:var(--green);
+  font-weight:bold;
+  margin-top:10px;
+}
+.bracket-empty {
+  text-align:center;
+  padding:30px 15px;
+  color:var(--muted);
+  border:1px dashed var(--border);
+  border-radius:10px;
+}
+.reseed-box {
+  border:2px solid var(--gold);
+}
+.champ-box {
+  border:2px solid var(--gold);
+}
+.round-spacing {
+  justify-content:space-around;
+}
+.bracket-scroll {
+  overflow-x:auto;
+  padding:10px 5px 25px;
+}
+.overall-seed {
+  color:var(--gold);
+  font-weight:bold;
+}
+.champion-display {
+  text-align:center;
+  border:2px solid var(--gold);
+  background:linear-gradient(135deg,#17253a,#243a54);
+  padding:25px;
+  border-radius:15px;
+}
+.champion-display h2 {
+  font-size:26px;
+}
+@media(max-width:700px){
+  .bracket-scroll{
+    margin:0 -10px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>IFFL PLAYOFF CHALLENGE</h1>
+  <p>The Road to the Championship</p>
+</header>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="picks.html">Make Picks</a>
+  <a href="bracket.html" class="active">Bracket</a>
+  <a href="leaderboard.html">Leaderboard</a>
+  <a href="admin.html">Admin</a>
+</nav>
+
+<main>
+
+<section class="panel">
+  <h2>Playoff Bracket</h2>
+  <p class="muted">
+    This bracket displays the predictions saved in this browser.
+    Select a participant to view their predicted playoff path.
+  </p>
+
+  <div class="form-group">
+    <label for="participantSelect">Participant</label>
+    <select id="participantSelect">
+      <option value="">Select participant</option>
+    </select>
+  </div>
+
+  <div id="bracketStatus" class="muted"></div>
+</section>
+
+<section class="panel">
+  <div class="bracket-scroll">
+    <div class="bracket-flow">
+
+      <div class="bracket-column">
+        <h2>Division Round</h2>
+        <div id="divisionGames" class="round-spacing"></div>
+      </div>
+
+      <div class="bracket-column">
+        <h2>Reseeding</h2>
+        <div id="reseedGames"></div>
+      </div>
+
+      <div class="bracket-column">
+        <h2>Semifinals</h2>
+        <div id="semiGames" class="round-spacing"></div>
+      </div>
+
+      <div class="bracket-column">
+        <h2>Championship</h2>
+        <div id="champGame" class="round-spacing"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section id="championSection" class="panel" style="display:none">
+  <div id="championDisplay"></div>
+</section>
+
+<section class="panel">
+  <h2>Reseeding Rules</h2>
+  <ul>
+    <li>Division-round winners enter one combined pool.</li>
+    <li>Original division #1 and #2 seeds receive priority for overall seeds #1 and #2.</li>
+    <li>Priority teams are ranked by raw Round 1 score.</li>
+    <li>If fewer than two priority teams win, the highest-scoring remaining winners fill the priority positions.</li>
+    <li>Remaining winners receive overall seeds #3 and #4.</li>
+    <li>Semifinals are overall #1 vs #4 and #2 vs #3.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  IFFL Playoff Challenge
+</footer>
+
+<script src="script.js"></script>
+<script>
+const select = document.getElementById("participantSelect");
+
+function refreshParticipants() {
+  const names = IFFL.getParticipants();
+  select.innerHTML = '<option value="">Select participant</option>';
+
+  names.forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  });
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function displayTeam(team) {
+  if (!team) return "TBD";
+  return team.name || (team.team && team.team.name) || "TBD";
+}
+
+function teamRow(name, seed, score, bonus, winner, pending) {
+  return `
+    <div class="bracket-team ${winner ? "advance" : ""} ${pending ? "pending" : ""}">
+      <div class="bracket-team-name">
+        <span class="seed">${seed !== undefined && seed !== null ? "#" + esc(seed) : ""}</span>
+        ${esc(name)}
+        ${bonus ? `<span class="bracket-bonus">+${bonus} HOME BONUS</span>` : ""}
+      </div>
+      <div class="bracket-score">${score !== null && score !== undefined ? esc(score) : ""}</div>
+    </div>
+  `;
+}
+
+function gameCard(title, team1, team2, score1, score2, bonus1, bonus2, winner, seed1, seed2, extraClass="") {
+  const name1 = displayTeam(team1);
+  const name2 = displayTeam(team2);
+
+  const winName = winner ? displayTeam(winner) : null;
+
+  return `
+    <div class="bracket-game ${extraClass}">
+      <h4>${esc(title)}</h4>
+
+      ${teamRow(name1, seed1, score1, bonus1, winner && name1 === winName, !team1)}
+
+      ${teamRow(name2, seed2, score2, bonus2, winner && name2 === winName, !team2)}
+
+      ${winner
+        ? `<div class="bracket-winner">ADVANCES: ${esc(winName)}</div>`
+        : ""}
+    </div>
+  `;
+}
+
+function renderDivision(bracket) {
+  const matches = bracket.round1;
+
+  document.getElementById("divisionGames").innerHTML =
+    matches.map(m => gameCard(
+      m.division + " | " + m.id.replace("_"," "),
+      m.team1,
+      m.team2,
+      m.raw1,
+      m.raw2,
+      m.bonus1,
+      m.bonus2,
+      m.winner,
+      m.team1.seed,
+      m.team2.seed
+    )).join("");
+}
+
+function renderReseed(bracket) {
+  const el = document.getElementById("reseedGames");
+
+  if (!bracket.reseed.complete) {
+    el.innerHTML = `
+      <div class="bracket-empty">
+        <p>Awaiting four division-round winners.</p>
+        <p class="small">Reseeding will populate automatically.</p>
+      </div>
+    `;
+    return;
+  }
+
+  el.innerHTML = bracket.reseed.seeds.map(s => `
+    <div class="bracket-game reseed-box">
+      <h4>Overall Seed #${s.overallSeed}</h4>
+      <div class="bracket-team advance">
+        <div class="bracket-team-name">
+          <strong>${esc(s.team.name)}</strong>
+          <span class="bracket-bonus">
+            ${esc(s.team.division)} | Original #${s.originalSeed}
+          </span>
+        </div>
+      </div>
+      <div class="muted small" style="padding:8px">
+        Raw Round 1: ${esc(s.rawRound1)}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderSemis(bracket) {
+  const el = document.getElementById("semiGames");
+
+  if (!bracket.reseed.complete) {
+    el.innerHTML = `
+      <div class="bracket-empty">
+        Semifinal matchups awaiting reseeding.
+      </div>
+    `;
+    return;
+  }
+
+  el.innerHTML = bracket.semifinals.map(m => gameCard(
+    m.id,
+    m.team1,
+    m.team2,
+    m.raw1,
+    m.raw2,
+    m.bonus1,
+    m.bonus2,
+    m.winner,
+    m.team1.overallSeed,
+    m.team2.overallSeed,
+    "reseed-box"
+  )).join("");
+}
+
+function renderChampionship(bracket) {
+  const el = document.getElementById("champGame");
+  const champSection = document.getElementById("championSection");
+  const champDisplay = document.getElementById("championDisplay");
+
+  if (!bracket.finalists || bracket.finalists.length !== 2) {
+    el.innerHTML = `
+      <div class="bracket-empty">
+        Awaiting semifinal winners.
+      </div>
+    `;
+    champSection.style.display = "none";
+    return;
+  }
+
+  const championship = bracket.championship;
+
+  if (!championship) {
+    el.innerHTML = `
+      <div class="bracket-empty">
+        Championship finalists determined.
+      </div>
+    `;
+    champSection.style.display = "none";
+    return;
+  }
+
+  const t1 = championship.teams[0];
+  const t2 = championship.teams[1];
+
+  el.innerHTML = `
+    <div class="bracket-game champ-box">
+      <h4>IFFL Championship</h4>
+
+      <div class="bracket-team">
+        <div class="bracket-team-name">
+          <span class="overall-seed">#${t1.overallSeed}</span>
+          ${esc(t1.team.name)}
+          <div class="bracket-bonus">Week 1 + Week 2</div>
+        </div>
+      </div>
+
+      <div class="bracket-team">
+        <div class="bracket-team-name">
+          <span class="overall-seed">#${t2.overallSeed}</span>
+          ${esc(t2.team.name)}
+          <div class="bracket-bonus">Week 1 + Week 2</div>
+        </div>
+      </div>
+
+      ${t1.complete && t2.complete
+        ? `
+          <div class="bracket-team">
+            <span>${esc(t1.week1)} + ${esc(t1.week2)}</span>
+            <strong>${esc(t1.total)}</strong>
+          </div>
+          <div class="bracket-team">
+            <span>${esc(t2.week1)} + ${esc(t2.week2)}</span>
+            <strong>${esc(t2.total)}</strong>
+          </div>
+        `
+        : ""}
+    </div>
+  `;
+
+  if (championship.winner) {
+    champSection.style.display = "block";
+    champDisplay.innerHTML = `
+      <div class="champion-display">
+        <h2>🏆 Predicted IFFL Champion 🏆</h2>
+        <h2>${esc(championship.winner.team.name)}</h2>
+        <p>
+          Combined championship total:
+          <strong>${esc(championship.winner.total)}</strong>
+        </p>
+      </div>
+    `;
+  } else {
+    champSection.style.display = "none";
+  }
+}
+
+function render() {
+  const name = select.value;
+  const status = document.getElementById("bracketStatus");
+
+  if (!name) {
+    status.textContent = "Select a participant to display their bracket.";
+    document.getElementById("divisionGames").innerHTML = "";
+    document.getElementById("reseedGames").innerHTML = "";
+    document.getElementById("semiGames").innerHTML = "";
+    document.getElementById("champGame").innerHTML = "";
+    document.getElementById("championSection").style.display = "none";
+    return;
+  }
+
+  const participant = IFFL.getParticipant(name);
+
+  if (!participant) {
+    status.textContent = "Participant entry not found.";
+    return;
+  }
+
+  status.textContent = "Displaying predictions for " + name;
+
+  const bracket = IFFL.calculateBracket(participant);
+
+  renderDivision(bracket);
+  renderReseed(bracket);
+  renderSemis(bracket);
+  renderChampionship(bracket);
+}
+
+select.addEventListener("change", render);
+
+refreshParticipants();
+render();
+</script>
+
+</body>
+</html>
