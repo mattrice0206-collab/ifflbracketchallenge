@@ -9,86 +9,107 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#0b1220;color:#f8fafc;font-family:Arial}
-main,header{max-width:1000px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:18px;margin:18px 0}
-input,select{padding:12px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px;width:100%;margin:6px 0}
-button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+body{margin:0;background:#0b1220;color:#f8fafc;font-family:Arial;padding:18px}
+main,header{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.panel{background:#162235;border:1px solid #293850;border-radius:14px;padding:20px;margin:18px 0}
+input,select{padding:10px;background:#0e192b;color:white;border:1px solid #394b65;border-radius:8px}
+input{width:100%;min-width:100px}
+button{background:#38bdf8;color:#082032;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px}
+button:disabled{opacity:.5}
 .secondary{background:#334155;color:white}
-.danger{background:#ef4444;color:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0;align-items:center}
+.teamrow{display:grid;grid-template-columns:100px 1fr 1fr;gap:10px;align-items:center;margin:12px 0}
 .muted{color:#9fb0c7}
 #message{display:none;padding:12px;border-radius:8px;margin:15px 0}
-.success{background:#143b2c;color:#bbf7d0}
 .error{background:#451b24;color:#fecaca}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.success{background:#143b2c;color:#bbf7d0}
+@media(max-width:650px){
+ .row,.teamrow{grid-template-columns:1fr}
+ body{padding:10px}
+}
 </style>
 </head>
 <body>
+
 <header>
-  <div>
-    <h1>🏈 IFFL Admin Center</h1>
-    <div id="user" class="muted">Loading...</div>
-  </div>
-  <button class="secondary" id="logout">Sign Out</button>
+<div>
+<h1>🏈 IFFL Admin</h1>
+<div id="userLabel" class="muted">Loading...</div>
+</div>
+<div>
+<button class="secondary" onclick="location.href='bracket.html'">Bracket</button>
+<button class="secondary" onclick="location.href='leaderboard.html'">Leaderboard</button>
+<button class="secondary" id="logout">Sign Out</button>
+</div>
 </header>
 
 <main>
-  <div id="message"></div>
+<div id="message"></div>
 
-  <section class="panel">
-    <h2>Actual Score Entry</h2>
-    <p class="muted">Enter the actual raw score for a team in a specific playoff game.</p>
+<!-- TEAM MANAGEMENT -->
+<section class="panel">
+<h2>Team Name Management</h2>
+<p class="muted">Edit team names below. Names update across the site wherever the team table is used.</p>
+<div id="teamList">Loading teams...</div>
+<button id="saveTeams">Save Team Names</button>
+</section>
 
-    <label>Playoff Phase</label>
-    <select id="phase">
-      <option value="round1">Round 1</option>
-      <option value="semifinal">Semifinal</option>
-      <option value="championship">Championship</option>
-    </select>
+<!-- PICK CONTROL -->
+<section class="panel">
+<h2>Prediction Entry Control</h2>
+<div id="pickStatus">Loading...</div>
+<button id="openPicks">Open Predictions</button>
+<button id="closePicks" class="secondary">Close Predictions</button>
+</section>
 
-    <label>Game Key</label>
-    <select id="game">
-      <option value="Bethlehem_1v4">Bethlehem 1 vs 4</option>
-      <option value="Bethlehem_2v3">Bethlehem 2 vs 3</option>
-      <option value="Tel Aviv_1v4">Tel Aviv 1 vs 4</option>
-      <option value="Tel Aviv_2v3">Tel Aviv 2 vs 3</option>
-      <option value="semifinal_1">Semifinal 1</option>
-      <option value="semifinal_2">Semifinal 2</option>
-      <option value="championship">Championship</option>
-    </select>
+<!-- SCORE MANAGEMENT -->
+<section class="panel">
+<h2>Actual Score Entry</h2>
+<p class="muted">Enter the raw fantasy score. The website handles the home bonus and winner calculation.</p>
 
-    <label>Championship Week (only for Championship)</label>
-    <select id="week">
-      <option value="1">Week 1</option>
-      <option value="2">Week 2</option>
-    </select>
+<div class="row">
+<div>
+<label>Phase</label>
+<select id="phase">
+<option value="round1">Round 1</option>
+<option value="semifinal">Semifinal</option>
+<option value="championship">Championship</option>
+</select>
+</div>
 
-    <label>Team</label>
-    <select id="team">
-      <option value="">Loading teams...</option>
-    </select>
+<div>
+<label>Game</label>
+<select id="game"></select>
+</div>
+</div>
 
-    <label>Actual Raw Score</label>
-    <input id="score" type="number" min="0" max="500" step="0.1" placeholder="Enter score">
+<div id="weekWrap" style="display:none">
+<label>Championship Week</label>
+<select id="week">
+<option value="1">Week 1</option>
+<option value="2">Week 2</option>
+</select>
+</div>
 
-    <button id="saveScore">Save Actual Score</button>
-  </section>
+<div class="row">
+<div>
+<label>Team</label>
+<select id="team"></select>
+</div>
+<div>
+<label>Actual Raw Score</label>
+<input id="score" type="number" step="0.01" min="0" placeholder="Score">
+</div>
+</div>
 
-  <section class="panel">
-    <h2>Entry Controls</h2>
-    <div id="pickStatus" class="muted">Loading status...</div>
-    <button id="openPicks">Open Predictions</button>
-    <button id="closePicks" class="danger">Close Predictions</button>
-  </section>
+<button id="saveScore">Save Actual Score</button>
+<button id="refreshScores" class="secondary">Refresh Scores</button>
 
-  <section class="panel">
-    <h2>Navigation</h2>
-    <button class="secondary" onclick="location.href='bracket.html'">Prediction Entry</button>
-    <button class="secondary" onclick="location.href='bracket.html'">Bracket</button>
-    <button class="secondary" onclick="location.href='leaderboard.html'">Leaderboard</button>
-  </section>
+<h3>Saved Actual Scores</h3>
+<div id="scoresDisplay" class="muted">Loading...</div>
+</section>
+
 </main>
 
 <script>
@@ -98,26 +119,61 @@ const sb=window.supabase.createClient(
 );
 
 let teams=[];
-let settings;
+let adminUser;
+let actualScores=[];
 
-const messageEl=document.getElementById("message");
+const msg=document.getElementById("message");
 
 function message(text,type="success"){
-  messageEl.textContent=text;
-  messageEl.className=type;
-  messageEl.style.display="block";
+  msg.textContent=text;
+  msg.className=type;
+  msg.style.display="block";
 }
 
-async function checkAdmin(){
-  const {data,error}=await sb.rpc("is_admin");
+function teamName(id){
+  const t=teams.find(x=>String(x.id)===String(id));
+  return t?t.name:String(id);
+}
 
-  if(error)throw error;
+function gameOptions(){
+  const phase=document.getElementById("phase").value;
+  const game=document.getElementById("game");
 
-  if(data!==true){
-    document.body.innerHTML=
-      "<main><h1>Access denied</h1><p>Administrator access is required.</p></main>";
-    throw new Error("Admin access denied.");
+  let options=[];
+
+  if(phase==="round1"){
+    options=[
+      "Bethlehem_1v4",
+      "Bethlehem_2v3",
+      "Tel Aviv_1v4",
+      "Tel Aviv_2v3"
+    ];
   }
+
+  if(phase==="semifinal"){
+    options=["semifinal_1","semifinal_2"];
+  }
+
+  if(phase==="championship"){
+    options=["championship"];
+  }
+
+  game.innerHTML=options.map(x=>
+    `<option value="${x}">${x}</option>`
+  ).join("");
+
+  document.getElementById("weekWrap").style.display=
+    phase==="championship"?"block":"none";
+
+  updateTeamOptions();
+}
+
+function updateTeamOptions(){
+  const select=document.getElementById("team");
+
+  select.innerHTML=teams.map(t=>
+    `<option value="${t.id}">${t.name} (${t.division} #${t.seed})</option>`
+  ).join("");
 }
 
 async function loadTeams(){
@@ -129,83 +185,80 @@ async function loadTeams(){
   if(error)throw error;
 
   teams=data||[];
-
-  const select=document.getElementById("team");
-
-  select.innerHTML=teams.map(t=>
-    `<option value="${t.id}">${t.division} #${t.seed} — ${t.name}</option>`
-  ).join("");
+  renderTeams();
+  updateTeamOptions();
 }
 
-async function loadSettings(){
-  const {data,error}=await sb.from("league_settings")
-    .select("*")
-    .eq("id",1)
-    .single();
+function renderTeams(){
+  const divs=["Bethlehem","Tel Aviv"];
 
-  if(error)throw error;
+  document.getElementById("teamList").innerHTML=
+    divs.map(div=>{
+      const list=teams.filter(t=>t.division===div);
 
-  settings=data;
-
-  updateStatus();
+      return `
+      <h3>${div}</h3>
+      ${list.map(t=>`
+        <div class="teamrow">
+          <div class="muted">Seed ${t.seed}</div>
+          <div class="muted">Team ID: ${t.id}</div>
+          <input data-team-name="${t.id}"
+            value="${escapeHTML(t.name||"")}"
+            aria-label="Team name">
+        </div>
+      `).join("")}
+      `;
+    }).join("");
 }
 
-function updateStatus(){
-  document.getElementById("pickStatus").textContent=
-    settings.picks_open
-      ?"Predictions are currently OPEN."
-      :"Predictions are currently CLOSED.";
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>{
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    }[c];
+  });
 }
 
-async function saveActualScore(){
-  const phase=document.getElementById("phase").value;
-  const game=document.getElementById("game").value;
-  const week=Number(document.getElementById("week").value);
-  const teamId=document.getElementById("team").value;
-  const raw=document.getElementById("score").value;
-
-  if(raw===""){
-    message("Enter a score.","error");
-    return;
-  }
-
-  const score=Number(raw);
-
-  if(!Number.isFinite(score)||score<0||score>500){
-    message("Score must be between 0 and 500.","error");
-    return;
-  }
-
-  const btn=document.getElementById("saveScore");
+async function saveTeams(){
+  const btn=document.getElementById("saveTeams");
   btn.disabled=true;
 
   try{
-    const {error}=await sb.rpc("admin_set_actual_score",{
-      p_phase:phase,
-      p_game_key:game,
-      p_team_id:teamId,
-      p_score:score,
-      p_week:phase==="championship"?week:1
-    });
+    const inputs=document.querySelectorAll("[data-team-name]");
 
-    if(error)throw error;
+    for(const input of inputs){
+      const id=input.dataset.teamName;
+      const name=input.value.trim();
 
-    message("Actual score saved.");
-    document.getElementById("score").value="";
+      if(!name){
+        throw new Error("Team names cannot be blank.");
+      }
+
+      const old=teams.find(t=>String(t.id)===String(id));
+
+      if(old&&old.name!==name){
+        const {error}=await sb.from("teams")
+          .update({name:name})
+          .eq("id",id);
+
+        if(error)throw error;
+      }
+    }
+
+    await loadTeams();
+    message("Team names saved successfully!");
   }catch(e){
-    message(e.message,"error");
+    message(e.message||"Unable to save team names.","error");
   }finally{
     btn.disabled=false;
   }
 }
 
 async function setPicks(open){
-  const btn=open
-    ?document.getElementById("openPicks")
-    :document.getElementById("closePicks");
-
-  btn.disabled=true;
-
   try{
     const {error}=await sb.rpc("admin_set_picks_open",{
       p_open:open
@@ -213,14 +266,103 @@ async function setPicks(open){
 
     if(error)throw error;
 
-    settings.picks_open=open;
-    updateStatus();
-    message(open?"Predictions opened.":"Predictions closed.");
+    await loadSettings();
+
+    message(open?"Predictions are now open.":"Predictions are now closed.");
   }catch(e){
-    message(e.message,"error");
+    message(e.message||"Unable to change prediction status.","error");
+  }
+}
+
+async function loadSettings(){
+  const {data,error}=await sb.from("league_settings")
+    .select("picks_open")
+    .eq("id",1)
+    .single();
+
+  if(error)throw error;
+
+  document.getElementById("pickStatus").innerHTML=
+    data.picks_open
+      ?'<span style="color:#86efac">Predictions are OPEN</span>'
+      :'<span style="color:#fca5a5">Predictions are CLOSED</span>';
+}
+
+async function saveScore(){
+  const btn=document.getElementById("saveScore");
+  btn.disabled=true;
+
+  try{
+    const phase=document.getElementById("phase").value;
+    const game=document.getElementById("game").value;
+    const teamId=document.getElementById("team").value;
+    const scoreValue=document.getElementById("score").value;
+    const week=phase==="championship"
+      ?Number(document.getElementById("week").value)
+      :1;
+
+    if(scoreValue===""){
+      throw new Error("Enter a score.");
+    }
+
+    const score=Number(scoreValue);
+
+    if(!Number.isFinite(score)||score<0){
+      throw new Error("Invalid score.");
+    }
+
+    const {error}=await sb.rpc("admin_set_actual_score",{
+      p_phase:phase,
+      p_game_key:game,
+      p_team_id:teamId,
+      p_score:score,
+      p_week:week
+    });
+
+    if(error)throw error;
+
+    document.getElementById("score").value="";
+
+    await loadScores();
+
+    message("Actual score saved!");
+  }catch(e){
+    message(e.message||"Unable to save score.","error");
   }finally{
     btn.disabled=false;
   }
+}
+
+async function loadScores(){
+  const {data,error}=await sb.from("actual_scores")
+    .select("*")
+    .order("phase")
+    .order("game_key")
+    .order("week");
+
+  if(error)throw error;
+
+  actualScores=data||[];
+  renderScores();
+}
+
+function renderScores(){
+  const el=document.getElementById("scoresDisplay");
+
+  if(!actualScores.length){
+    el.textContent="No actual scores entered yet.";
+    return;
+  }
+
+  el.innerHTML=actualScores.map(s=>`
+    <div style="padding:10px;border-bottom:1px solid #334155">
+      <strong>${escapeHTML(s.phase)}</strong> |
+      ${escapeHTML(s.game_key)} |
+      Week ${s.week||1} |
+      ${escapeHTML(teamName(s.team_id))}:
+      <strong>${s.score}</strong>
+    </div>
+  `).join("");
 }
 
 async function initialize(){
@@ -233,29 +375,51 @@ async function initialize(){
     return;
   }
 
-  document.getElementById("user").textContent=session.user.email;
+  adminUser=session.user;
+  document.getElementById("userLabel").textContent=
+    adminUser.email;
 
-  await checkAdmin();
+  const {data:isAdmin,error:adminError}=await sb.rpc("is_admin");
+
+  if(adminError)throw adminError;
+
+  if(!isAdmin){
+    document.querySelector("main").innerHTML=
+      "<h2>Access denied. Administrator access is required.</h2>";
+    return;
+  }
+
   await loadTeams();
   await loadSettings();
+  await loadScores();
+  gameOptions();
 }
 
-document.getElementById("saveScore").onclick=saveActualScore;
+document.getElementById("phase").addEventListener("change",gameOptions);
+
+document.getElementById("saveTeams").onclick=saveTeams;
+
 document.getElementById("openPicks").onclick=()=>setPicks(true);
 document.getElementById("closePicks").onclick=()=>setPicks(false);
 
-document.getElementById("logout").onclick=async()=>{
-  const {error}=await sb.auth.signOut();
-  if(error){
-    message(error.message,"error");
-    return;
+document.getElementById("saveScore").onclick=saveScore;
+document.getElementById("refreshScores").onclick=async()=>{
+  try{
+    await loadTeams();
+    await loadScores();
+    message("Scores refreshed.");
+  }catch(e){
+    message(e.message,"error");
   }
+};
+
+document.getElementById("logout").onclick=async()=>{
+  await sb.auth.signOut();
   location.href="index.html";
 };
 
 initialize().catch(e=>{
-  if(e.message!=="Admin access denied.")
-    message(e.message,"error");
+  message(e.message||"Admin initialization failed.","error");
 });
 </script>
 </body>
