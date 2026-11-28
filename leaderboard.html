@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IFFL Leaderboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.rank{
+  font-size:22px;
+  font-weight:bold;
+  color:var(--gold);
+}
+.leader-row{
+  display:grid;
+  grid-template-columns:70px 1fr 120px;
+  gap:15px;
+  align-items:center;
+  padding:15px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  margin-bottom:10px;
+}
+.leader-row.first{
+  border:2px solid var(--gold);
+}
+.points{
+  text-align:right;
+  font-size:20px;
+  font-weight:bold;
+  color:var(--gold);
+}
+@media(max-width:600px){
+  .leader-row{
+    grid-template-columns:45px 1fr 80px;
+    gap:8px;
+    padding:10px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>IFFL PLAYOFF CHALLENGE</h1>
+  <p>The standings</p>
+</header>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="picks.html">Make Picks</a>
+  <a href="bracket.html">Bracket</a>
+  <a href="leaderboard.html" class="active">Leaderboard</a>
+  <a href="admin.html">Admin</a>
+</nav>
+
+<main>
+
+<section class="panel">
+  <h2>🏆 Challenge Leaderboard</h2>
+  <p class="muted">
+    The leaderboard will rank participants by total challenge points.
+  </p>
+
+  <div id="leaderboard"></div>
+</section>
+
+<section class="panel">
+  <h2>Scoring Categories</h2>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Division Winners</h3>
+      <p>Points for correctly predicting division-round winners.</p>
+    </div>
+
+    <div class="card">
+      <h3>Score Predictions</h3>
+      <p>Points based on accuracy of projected scores.</p>
+    </div>
+
+    <div class="card">
+      <h3>Reseeding</h3>
+      <p>Points for correctly predicting the overall reseeding order.</p>
+    </div>
+
+    <div class="card">
+      <h3>Semifinal Winners</h3>
+      <p>Points for correctly predicting semifinal winners.</p>
+    </div>
+
+    <div class="card">
+      <h3>IFFL Champion</h3>
+      <p>Points for correctly predicting the league champion.</p>
+    </div>
+  </div>
+
+  <p class="note">
+    The scoring allocation is provisional and will be finalized
+    before the challenge opens.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Participant Entries</h2>
+  <div id="entries"></div>
+</section>
+
+</main>
+
+<footer>
+  IFFL Playoff Challenge
+</footer>
+
+<script src="script.js"></script>
+<script>
+function renderLeaderboard(){
+  const names = IFFL.getParticipants();
+
+  const leaderboard = document.getElementById("leaderboard");
+  const entries = document.getElementById("entries");
+
+  if(!names.length){
+    leaderboard.innerHTML = `
+      <div class="center muted">
+        No participant entries have been created yet.
+      </div>
+    `;
+    entries.innerHTML = `
+      <p class="muted">
+        Participants will appear here after creating an entry
+        on the Make Picks page.
+      </p>
+    `;
+    return;
+  }
+
+  // Scoring will be connected to actual results
+  // in a later iteration. Until then, this page
+  // displays entries without claiming scored rankings.
+
+  leaderboard.innerHTML = `
+    <div class="center">
+      <h3>Scoring has not been activated yet.</h3>
+      <p class="muted">
+        Participant scores will be calculated after actual results
+        and finalized contest scoring are connected.
+      </p>
+    </div>
+  `;
+
+  entries.innerHTML = names.map((name,i) => `
+    <div class="leader-row">
+      <div class="rank">#${i+1}</div>
+      <div>
+        <strong>${escapeHtml(name)}</strong>
+      </div>
+      <div class="points">—</div>
+    </div>
+  `).join("");
+}
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+renderLeaderboard();
+</script>
+
+</body>
+</html>
