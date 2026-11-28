@@ -28,9 +28,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .success{background:#143b2c;color:#bbf7d0}
 .section{margin-top:30px}
 @media(max-width:700px){
-.grid{grid-template-columns:1fr}
-body{padding:10px}
-.game{gap:6px}
+  .grid{grid-template-columns:1fr}
+  body{padding:10px}
+  .game{gap:6px}
 }
 </style>
 </head>
@@ -76,6 +76,7 @@ body{padding:10px}
 <div class="section panel">
 <h2>Championship — Two Weeks</h2>
 <div id="champDisplay" class="muted">Complete semifinal predictions to populate championship.</div>
+<button id="saveChamp">Save Championship Predictions</button>
 </div>
 </main>
 
@@ -103,12 +104,16 @@ function byDiv(div){
 
 function games1(){
   let games=[];
+
   for(let div of ["Bethlehem","Tel Aviv"]){
     let d=byDiv(div);
+
     if(d.length!==4)continue;
+
     games.push({div,key:div+"_1v4",home:d[0],away:d[3]});
     games.push({div,key:div+"_2v3",home:d[1],away:d[2]});
   }
+
   return games;
 }
 
@@ -134,14 +139,14 @@ function getInput(phase,key,team,week=1){
 function value(phase,key,team,week=1){
   const k=draftKey(phase,key,team,week);
 
-  if(drafts[k]!==undefined && drafts[k]!==""){
+  if(drafts[k]!==undefined&&drafts[k]!==""){
     const n=Number(drafts[k]);
     return Number.isFinite(n)?n:null;
   }
 
   const old=getPred(phase,key,team,week);
 
-  if(old && old.predicted_score!==null){
+  if(old&&old.predicted_score!==null){
     const n=Number(old.predicted_score);
     return Number.isFinite(n)?n:null;
   }
@@ -152,6 +157,7 @@ function value(phase,key,team,week=1){
 function inputHTML(phase,key,team,week=1){
   const k=draftKey(phase,key,team,week);
   const old=getPred(phase,key,team,week);
+
   const val=drafts[k]!==undefined
     ?drafts[k]
     :(old?old.predicted_score:"");
@@ -176,9 +182,9 @@ function round1Winners(){
     const aAdj=as;
 
     if(hAdj>aAdj)
-      winners.push({team:g.home,raw:hs,adjusted:hAdj,game:g});
+      winners.push({team:g.home,raw:hs,adjusted:hAdj});
     else if(aAdj>hAdj)
-      winners.push({team:g.away,raw:as,adjusted:aAdj,game:g});
+      winners.push({team:g.away,raw:as,adjusted:aAdj});
   }
 
   return winners;
@@ -188,17 +194,18 @@ function round1Winners(){
 
 function reseed(){
   const winners=round1Winners();
+
   if(winners.length!==4)return null;
 
-  // Original division #1 and #2 seeds receive priority.
+  // Division #1 and #2 seeds have priority for overall #1 and #2.
   const priority=winners
     .filter(w=>w.team.seed<=2)
     .sort((a,b)=>b.raw-a.raw);
 
-  // Top two priority winners become overall #1 and #2.
+  // First two priority winners get the top two overall seeds.
   const topTwo=priority.slice(0,2);
 
-  // All remaining winners compete for #3 and #4 by raw score.
+  // All remaining teams compete for overall #3 and #4.
   const remaining=winners
     .filter(w=>!topTwo.includes(w))
     .sort((a,b)=>b.raw-a.raw);
@@ -208,7 +215,7 @@ function reseed(){
   return all.length===4?all:null;
 }
 
-/* RENDER ROUND 1 */
+/* ROUND 1 DISPLAY */
 
 function renderRound1(){
   for(let div of ["Bethlehem","Tel Aviv"]){
@@ -223,10 +230,12 @@ function renderRound1(){
     container.innerHTML=games.map(g=>`
       <div class="panel">
         <div class="muted">${g.key}</div>
+
         <div class="game">
           <div><span class="seed">HOME #${g.home.seed}</span><br>${g.home.name}</div>
           ${inputHTML("round1",g.key,g.home)}
         </div>
+
         <div class="game">
           <div><span class="seed">AWAY #${g.away.seed}</span><br>${g.away.name}</div>
           ${inputHTML("round1",g.key,g.away)}
@@ -236,7 +245,7 @@ function renderRound1(){
   }
 }
 
-/* AUTOMATIC RESEED DISPLAY */
+/* RESEED DISPLAY */
 
 function renderReseed(){
   const r=reseed();
@@ -281,10 +290,12 @@ function renderSemis(r){
   container.innerHTML=games.map(g=>`
     <div class="panel">
       <h3>${g.key==="semifinal_1"?"Semifinal 1: #1 vs #4":"Semifinal 2: #2 vs #3"}</h3>
+
       <div class="game">
         <div><span class="seed">HOME (+3)</span><br>${g.home.name}</div>
         ${inputHTML("semifinal",g.key,g.home)}
       </div>
+
       <div class="game">
         <div><span class="seed">AWAY</span><br>${g.away.name}</div>
         ${inputHTML("semifinal",g.key,g.away)}
@@ -292,12 +303,12 @@ function renderSemis(r){
     </div>
   `).join("");
 
-  const winners=semifinalWinners();
-  renderChamp(winners);
+  renderChamp(semifinalWinners());
 }
 
 function semifinalWinners(){
   const r=reseed();
+
   if(!r)return null;
 
   const games=semifinalGames(r);
@@ -331,17 +342,22 @@ function renderChamp(finalists){
   }
 
   c.innerHTML=finalists.map(t=>`
-    <div class="panel" data-finalist="${t.id}">
+    <div class="panel">
       <h3>${t.name}</h3>
+
       <div class="game">
         <div>Week 1</div>
         ${inputHTML("championship","championship",t,1)}
       </div>
+
       <div class="game">
         <div>Week 2</div>
         ${inputHTML("championship","championship",t,2)}
       </div>
-      <div class="muted" id="total-${t.id}"></div>
+
+      <div class="muted" id="total-${t.id}">
+        Enter both weekly scores to calculate projected total.
+      </div>
     </div>
   `).join("");
 
@@ -350,6 +366,7 @@ function renderChamp(finalists){
 
 function renderChampTotals(){
   const finalists=semifinalWinners();
+
   if(!finalists)return;
 
   for(const t of finalists){
@@ -360,10 +377,11 @@ function renderChampTotals(){
     if(!totalEl)continue;
 
     if(w1!==null&&w2!==null){
-      totalEl.innerHTML=
-        `<strong>Projected Total: ${w1+w2}</strong> (Week 1: ${w1} + Week 2: ${w2})`;
+      totalEl.textContent=
+        `Projected Total: ${w1+w2} (Week 1: ${w1} + Week 2: ${w2})`;
     }else{
-      totalEl.textContent="Enter both weekly scores to calculate projected total.";
+      totalEl.textContent=
+        "Enter both weekly scores to calculate projected total.";
     }
   }
 }
@@ -374,7 +392,7 @@ function refreshProgression(){
   renderReseed();
 }
 
-/* SAVE PREDICTIONS */
+/* SAVING */
 
 async function savePhase(phase){
   if(settings.picks_open===false){
@@ -383,6 +401,7 @@ async function savePhase(phase){
   }
 
   const inputs=[...document.querySelectorAll(`[data-phase="${phase}"]`)];
+
   if(!inputs.length){
     message("No predictions available for this stage.","error");
     return;
@@ -419,7 +438,7 @@ async function savePhase(phase){
 
     predictions=data||[];
 
-    // Retain the draft values across refreshes.
+    // Keep saved scores in the draft cache.
     for(const i of inputs){
       drafts[draftKey(
         phase,
@@ -444,10 +463,11 @@ async function savePhase(phase){
   }
 }
 
-/* INITIALIZE */
+/* INITIALIZATION */
 
 async function initialize(){
   const {data:{session},error}=await sb.auth.getSession();
+
   if(error)throw error;
 
   if(!session){
@@ -459,30 +479,36 @@ async function initialize(){
   document.getElementById("userLabel").textContent=user.email;
 
   const {data:entryData,error:entryError}=await sb.rpc("create_my_entry");
+
   if(entryError)throw entryError;
 
   entry=entryData;
-  document.getElementById("entryLabel").textContent=entry.entry_name||"My Entry";
+
+  document.getElementById("entryLabel").textContent=
+    entry.entry_name||"My Entry";
 
   const {data:teamData,error:teamError}=await sb.from("teams")
     .select("*").order("division").order("seed");
 
   if(teamError)throw teamError;
+
   teams=teamData||[];
 
   const {data:settingsData,error:settingsError}=await sb.from("league_settings")
     .select("*").eq("id",1).single();
 
   if(settingsError)throw settingsError;
+
   settings=settingsData;
 
   const {data:predData,error:predError}=await sb.from("predictions")
     .select("*").eq("entry_id",entry.id);
 
   if(predError)throw predError;
+
   predictions=predData||[];
 
-  // Initialize drafts from saved predictions.
+  // Load persisted predictions into the draft cache.
   for(const p of predictions){
     drafts[draftKey(
       p.phase,
@@ -501,7 +527,7 @@ async function initialize(){
   }
 }
 
-/* LIVE INPUT HANDLING */
+/* INPUT EVENTS */
 
 document.addEventListener("input",e=>{
   if(!e.target.matches("[data-phase]"))return;
@@ -515,18 +541,30 @@ document.addEventListener("input",e=>{
     Number(i.dataset.week)
   )]=i.value;
 
-  // Recalculate the downstream bracket while preserving drafts.
   refreshProgression();
 });
 
-document.getElementById("saveRound1").onclick=()=>savePhase("round1");
-document.getElementById("saveSemis").onclick=()=>savePhase("semifinal");
+/* BUTTONS */
 
-document.getElementById("saveChamp").onclick=()=>savePhase("championship");
+document.getElementById("saveRound1").onclick=
+  ()=>savePhase("round1");
+
+document.getElementById("saveSemis").onclick=
+  ()=>savePhase("semifinal");
+
+document.getElementById("saveChamp").onclick=
+  ()=>savePhase("championship");
 
 document.getElementById("logout").onclick=async()=>{
-  await sb.auth.signOut();
-  location.href="index.html";
+  try{
+    const {error}=await sb.auth.signOut();
+
+    if(error)throw error;
+
+    location.href="index.html";
+  }catch(e){
+    message("Sign out failed: "+e.message,"error");
+  }
 };
 
 initialize().catch(e=>message(e.message||"Initialization failed.","error"));
