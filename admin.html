@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IFFL Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>IFFL Admin</h1>
+      <p>Manage league teams and challenge settings</p>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="picks.html">Make Picks</a>
+        <a href="bracket.html">Bracket</a>
+        <a href="leaderboard.html">Leaderboard</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2>Division Teams</h2>
+        <p>Edit the names of the eight playoff teams.</p>
+        <div id="teams"></div>
+        <button id="saveTeams">Save Team Names</button>
+      </section>
+
+      <section class="panel">
+        <h2>Settings</h2>
+        <label>
+          Home-field bonus
+          <input id="homeBonus" type="number" min="0" step="0.1">
+        </label>
+        <button id="saveSettings">Save Settings</button>
+      </section>
+
+      <section class="panel">
+        <h2>Data Backup</h2>
+        <p>Export your saved challenge data or restore a backup.</p>
+        <button id="export">Export Backup</button>
+        <textarea id="backup" rows="8" placeholder="Backup data will appear here. You can also paste a backup here to restore it."></textarea>
+        <button id="import">Import Backup</button>
+      </section>
+
+      <section class="panel">
+        <h2>Reset</h2>
+        <p>Resetting clears challenge data saved in this browser.</p>
+        <button id="reset" class="danger">Reset Challenge Data</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    const teamsDiv = document.getElementById("teams");
+
+    function renderTeams() {
+      const teams = IFFL.getTeams();
+      teamsDiv.innerHTML = "";
+
+      ["Bethlehem", "Tel Aviv"].forEach(division => {
+        const div = document.createElement("div");
+        div.className = "panel";
+        div.innerHTML = `<h3>${division}</h3>`;
+
+        teams[division].forEach((team, index) => {
+          const label = document.createElement("label");
+          label.innerHTML = `Seed ${index + 1}`;
+
+          const input = document.createElement("input");
+          input.value = team.name;
+          input.dataset.division = division;
+          input.dataset.seed = index + 1;
+
+          label.appendChild(input);
+          div.appendChild(label);
+        });
+
+        teamsDiv.appendChild(div);
+      });
+    }
+
+    renderTeams();
+
+    document.getElementById("homeBonus").value =
+      IFFL.getSettings().homeBonus ?? 3;
+
+    document.getElementById("saveTeams").onclick = () => {
+      const teams = IFFL.getTeams();
+
+      document.querySelectorAll("#teams input").forEach(input => {
+        const division = input.dataset.division;
+        const seed = Number(input.dataset.seed) - 1;
+        teams[division][seed].name = input.value.trim();
+      });
+
+      IFFL.setTeams(teams);
+      alert("Team names saved!");
+      renderTeams();
+    };
+
+    document.getElementById("saveSettings").onclick = () => {
+      const settings = IFFL.getSettings();
+      settings.homeBonus = Number(document.getElementById("homeBonus").value);
+      IFFL.setSettings(settings);
+      alert("Settings saved!");
+    };
+
+    document.getElementById("export").onclick = () => {
+      document.getElementById("backup").value = IFFL.exportData();
+    };
+
+    document.getElementById("import").onclick = () => {
+      const text = document.getElementById("backup").value.trim();
+      if (!text) return alert("Paste backup data first.");
+
+      if (!confirm("Replace the current saved data with this backup?")) return;
+
+      try {
+        IFFL.importData(text);
+        alert("Backup imported!");
+        location.reload();
+      } catch (e) {
+        alert("Import failed. Check the backup format.");
+      }
+    };
+
+    document.getElementById("reset").onclick = () => {
+      if (!confirm("Are you sure? This will reset saved challenge data.")) return;
+      IFFL.resetAll();
+      alert("Challenge reset.");
+      location.reload();
+    };
+  </script>
+</body>
+</html>
