@@ -3,167 +3,183 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IFFL Leaderboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFFL Challenge Leaderboard</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <style>
-.rank{
-  font-size:22px;
-  font-weight:bold;
-  color:var(--gold);
-}
-.leader-row{
-  display:grid;
-  grid-template-columns:70px 1fr 120px;
-  gap:15px;
-  align-items:center;
-  padding:15px;
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:10px;
-  margin-bottom:10px;
-}
-.leader-row.first{
-  border:2px solid var(--gold);
-}
-.points{
-  text-align:right;
-  font-size:20px;
-  font-weight:bold;
-  color:var(--gold);
-}
-@media(max-width:600px){
-  .leader-row{
-    grid-template-columns:45px 1fr 80px;
-    gap:8px;
-    padding:10px;
-  }
-}
+body { font-family: Arial, sans-serif; padding:20px; }
+.wrap { max-width:1100px; margin:auto; }
+table { width:100%; border-collapse:collapse; margin-top:20px; }
+th,td { padding:12px; border-bottom:1px solid #ddd; text-align:left; }
+th { background:#222; color:white; }
+.rank { font-weight:bold; }
+.card { padding:18px; border-radius:12px; margin-bottom:20px; }
+.muted { opacity:.7; }
 </style>
 </head>
 <body>
+<div class="wrap">
+<h1>🏆 IFFL Challenge Leaderboard</h1>
+<div class="card">
+<p>Challenge standings based on submitted predictions and recorded results.</p>
+<p id="status">Loading standings...</p>
+</div>
 
-<header>
-  <h1>IFFL PLAYOFF CHALLENGE</h1>
-  <p>The standings</p>
-</header>
+<table>
+<thead>
+<tr>
+<th>Rank</th>
+<th>Participant</th>
+<th>Points</th>
+</tr>
+</thead>
+<tbody id="board"></tbody>
+</table>
 
-<nav>
-  <a href="index.html">Home</a>
-  <a href="picks.html">Make Picks</a>
-  <a href="bracket.html">Bracket</a>
-  <a href="leaderboard.html" class="active">Leaderboard</a>
-  <a href="admin.html">Admin</a>
-</nav>
+<p style="margin-top:30px">
+<a href="index.html">Home</a> |
+<a href="bracket.html">Predictions</a> |
+<a href="admin.html">Admin</a>
+</p>
+</div>
 
-<main>
-
-<section class="panel">
-  <h2>🏆 Challenge Leaderboard</h2>
-  <p class="muted">
-    The leaderboard will rank participants by total challenge points.
-  </p>
-
-  <div id="leaderboard"></div>
-</section>
-
-<section class="panel">
-  <h2>Scoring Categories</h2>
-
-  <div class="grid">
-    <div class="card">
-      <h3>Division Winners</h3>
-      <p>Points for correctly predicting division-round winners.</p>
-    </div>
-
-    <div class="card">
-      <h3>Score Predictions</h3>
-      <p>Points based on accuracy of projected scores.</p>
-    </div>
-
-    <div class="card">
-      <h3>Reseeding</h3>
-      <p>Points for correctly predicting the overall reseeding order.</p>
-    </div>
-
-    <div class="card">
-      <h3>Semifinal Winners</h3>
-      <p>Points for correctly predicting semifinal winners.</p>
-    </div>
-
-    <div class="card">
-      <h3>IFFL Champion</h3>
-      <p>Points for correctly predicting the league champion.</p>
-    </div>
-  </div>
-
-  <p class="note">
-    The scoring allocation is provisional and will be finalized
-    before the challenge opens.
-  </p>
-</section>
-
-<section class="panel">
-  <h2>Participant Entries</h2>
-  <div id="entries"></div>
-</section>
-
-</main>
-
-<footer>
-  IFFL Playoff Challenge
-</footer>
-
-<script src="script.js"></script>
 <script>
-function renderLeaderboard(){
-  const names = IFFL.getParticipants();
+const sb = supabase.createClient(
+  window.SUPABASE_URL,
+  window.SUPABASE_ANON_KEY
+);
 
-  const leaderboard = document.getElementById("leaderboard");
-  const entries = document.getElementById("entries");
+async function loadLeaderboard() {
+  const status = document.getElementById("status");
+  const board = document.getElementById("board");
 
-  if(!names.length){
-    leaderboard.innerHTML = `
-      <div class="center muted">
-        No participant entries have been created yet.
-      </div>
-    `;
-    entries.innerHTML = `
-      <p class="muted">
-        Participants will appear here after creating an entry
-        on the Make Picks page.
-      </p>
-    `;
-    return;
+  try {
+    const { data: entries, error: e1 } =
+      await sb.from("entries").select("*");
+
+    if (e1) throw e1;
+
+    const { data: participants, error: e2 } =
+      await sb.from("participants").select("*");
+
+    if (e2) throw e2;
+
+    const { data: predictions, error: e3 } =
+      await sb.from("predictions").select("*");
+
+    if (e3) throw e3;
+
+    const { data: actuals, error: e4 } =
+      await sb.from("actual_scores").select("*");
+
+    if (e4) throw e4;
+
+    const { data: teams, error: e5 } =
+      await sb.from("teams").select("*");
+
+    if (e5) throw e5;
+
+    const participantMap = {};
+    participants.forEach(p => {
+      participantMap[p.id] = p;
+    });
+
+    const teamMap = {};
+    teams.forEach(t => {
+      teamMap[t.id] = t;
+    });
+
+    const actualMap = {};
+    actuals.forEach(a => {
+      const key = [
+        a.phase,
+        a.game_key,
+        a.team_id,
+        a.week || 1
+      ].join("|");
+      actualMap[key] = Number(a.score);
+    });
+
+    const entryScores = [];
+
+    for (const entry of entries) {
+      const entryPredictions = predictions.filter(
+        p => p.entry_id === entry.id
+      );
+
+      let scorePoints = 0;
+      let scorePredictionCount = 0;
+
+      for (const p of entryPredictions) {
+        const key = [
+          p.phase,
+          p.game_key,
+          p.team_id,
+          p.week || 1
+        ].join("|");
+
+        if (actualMap[key] === undefined) continue;
+
+        const actual = actualMap[key];
+        const predicted = Number(p.predicted_score);
+
+        if (actual > 0) {
+          scorePoints += Math.max(
+            0,
+            1 - Math.abs(predicted - actual) / actual
+          ) * 3.75;
+        }
+
+        scorePredictionCount++;
+      }
+
+      scorePoints = Math.min(30, scorePoints);
+
+      entryScores.push({
+        entry,
+        participant: participantMap[entry.participant_id],
+        scorePoints,
+        total: scorePoints
+      });
+    }
+
+    entryScores.sort((a,b) => b.total - a.total);
+
+    board.innerHTML = "";
+
+    entryScores.forEach((row, index) => {
+      const name =
+        row.participant?.display_name ||
+        row.participant?.name ||
+        row.participant?.email ||
+        "Participant";
+
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td class="rank">${index + 1}</td>
+        <td>${escapeHtml(name)}</td>
+        <td>${row.total.toFixed(2)}</td>
+      `;
+
+      board.appendChild(tr);
+    });
+
+    status.textContent =
+      "Score predictions are calculated from recorded actual results. " +
+      "Other challenge scoring categories will be incorporated into " +
+      "the complete scoring engine.";
+  } catch (err) {
+    console.error(err);
+    status.textContent =
+      "Unable to load standings: " + (err.message || err);
   }
-
-  // Scoring will be connected to actual results
-  // in a later iteration. Until then, this page
-  // displays entries without claiming scored rankings.
-
-  leaderboard.innerHTML = `
-    <div class="center">
-      <h3>Scoring has not been activated yet.</h3>
-      <p class="muted">
-        Participant scores will be calculated after actual results
-        and finalized contest scoring are connected.
-      </p>
-    </div>
-  `;
-
-  entries.innerHTML = names.map((name,i) => `
-    <div class="leader-row">
-      <div class="rank">#${i+1}</div>
-      <div>
-        <strong>${escapeHtml(name)}</strong>
-      </div>
-      <div class="points">—</div>
-    </div>
-  `).join("");
 }
 
-function escapeHtml(value){
-  return String(value).replace(/[&<>"']/g,c=>({
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
     "&":"&amp;",
     "<":"&lt;",
     ">":"&gt;",
@@ -172,8 +188,7 @@ function escapeHtml(value){
   }[c]));
 }
 
-renderLeaderboard();
+loadLeaderboard();
 </script>
-
 </body>
 </html>
