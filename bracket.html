@@ -132,10 +132,21 @@ function getInput(phase,key,team,week=1){
 }
 
 function value(phase,key,team,week=1){
-  const i=getInput(phase,key,team,week);
-  if(!i||i.value==="")return null;
-  const n=Number(i.value);
-  return Number.isFinite(n)?n:null;
+  const k=draftKey(phase,key,team,week);
+
+  if(drafts[k]!==undefined && drafts[k]!==""){
+    const n=Number(drafts[k]);
+    return Number.isFinite(n)?n:null;
+  }
+
+  const old=getPred(phase,key,team,week);
+
+  if(old && old.predicted_score!==null){
+    const n=Number(old.predicted_score);
+    return Number.isFinite(n)?n:null;
+  }
+
+  return null;
 }
 
 function inputHTML(phase,key,team,week=1){
